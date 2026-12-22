@@ -39,7 +39,7 @@ import com.mongodb.ConnectionString;
  *    administrator. If the CANTEEN_SETUP_CODE environment variable is set, that code is required too.
  * 2. Every later administrator needs a one-time invitation code created by an existing
  *    administrator (Accounts page). Codes expire after 24 hours and can be used once; only a
- *    SHA-256 hash of each code is stored.
+ *    SHA-256 hash of each code is stored. Deactivating an administrator cancels their unused codes.
  * 3. Local development only: a reusable invitation code from the CANTEEN_ADMIN_INVITATION_CODE
  *    environment variable. It is OFF unless that variable is set, and even then it is accepted only
  *    when MongoDB runs on this computer AND the registration page was opened on this computer
@@ -198,10 +198,11 @@ public class AdminRegistrationService {
         String hash = hash(code);
         // Use the invitation in one atomic step: it must match, be unused and not expired.
         Query usable = new Query(Criteria.where("id").is(canteen.getId()).and("adminInvites").elemMatch(
-                Criteria.where("codeHash").is(hash).and("usedAt").is(null).and("expiresAt").gt(now)));
+                Criteria.where("codeHash").is(hash).and("usedAt").is(null).and("cancelledAt").is(null)
+                        .and("expiresAt").gt(now)));
         Update use = new Update().set("adminInvites.$.usedAt", now).set("adminInvites.$.usedBy", collegeId);
         if (mongo.updateFirst(usable, use, Canteen.class).getModifiedCount() == 0) {
-            throw new BusinessException("The invitation code is not valid. It may be mistyped, already used or expired.");
+            throw new BusinessException("The invitation code is not valid. It may be mistyped, already used, cancelled or expired.");
         }
         try {
             return userService.createAdmin(form.getCollegeId(), form.getName(), form.getPassword(), canteen.getId());
@@ -230,7 +231,22 @@ public class AdminRegistrationService {
         AdminInvite invite = new AdminInvite(hash(code.toString()), adminCollegeId, now, now.plus(INVITE_VALIDITY));
         mongo.updateFirst(new Query(Criteria.where("id").is(canteenService.getDefaultCanteen().getId())),
                 new Update().push("adminInvites", invite), Canteen.class);
+        // The creator may have been deactivated while this was running; then the code must not stay valid.
+        if (userRepository.findByCollegeId(adminCollegeId).filter(creator -> !creator.isActive()).isPresent()) {
+            cancelUnusedInvites(adminCollegeId);
+            throw new BusinessException("Your administrator account has been deactivated.");
+        }
         return new NewInvite(code.toString(), invite.getExpiresAt());
+    }
+
+    /** Makes all unused codes of this administrator worthless. They stay in the list, marked as cancelled. */
+    void cancelUnusedInvites(String adminCollegeId) {
+        Criteria hasUnused = Criteria.where("adminInvites").elemMatch(
+                Criteria.where("createdBy").is(adminCollegeId).and("usedAt").is(null).and("cancelledAt").is(null));
+        Update cancel = new Update().set("adminInvites.$[unused].cancelledAt", Instant.now(clock))
+                .filterArray(Criteria.where("unused.createdBy").is(adminCollegeId)
+                        .and("unused.usedAt").is(null).and("unused.cancelledAt").is(null));
+        mongo.updateMulti(new Query(hasUnused), cancel, Canteen.class);
     }
 
     /** Invitations, newest first (for the Accounts page; codes themselves are never shown again). */

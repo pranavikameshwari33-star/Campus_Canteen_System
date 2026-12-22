@@ -116,7 +116,7 @@ missing and never deletes data. To see them in **MongoDB Compass**: connect to `
 the refresh icon next to *Databases*, then open `campus_canteen` (for Atlas: **Database > Browse Collections**).
 MongoDB only creates a database when something is first written, so `campus_canteen` appears after the first start.
 You should see: `users`, `canteens`, `menuItems`, `mealSessions`, `dailyMenus`, `orders`, `payments`, `tokenCounters`,
-`pushSubscriptions`.
+`pushSubscriptions`, `locks`.
 Open a collection and click the **Indexes** tab to see its indexes (for example `collegeId_unique` on `users`).
 
 The automated tests use a separate database called `campus_canteen_test` and never touch `campus_canteen`.
@@ -280,8 +280,14 @@ items not on the new menu are removed, the customer is told which ones and why, 
   transactions are not available. Every step is one atomic document update; if a later step fails, the
   half-saved order is marked cancelled.
 - **Accounts.** On the **Accounts** page an administrator can disable a student or faculty account (for example one
-  registered with someone else's roll number). A disabled account cannot log in or place orders; its orders are kept.
-  Administrator accounts are not listed there and cannot be disabled from the website.
+  registered with someone else's roll number). A disabled account is logged out at its next click and cannot log in or place orders; its orders are kept.
+- **Deactivating administrators.** On the same page an administrator can **Deactivate** another administrator, for example
+  one who left the canteen. That person is logged out at their next click, cannot log in, and their unused invitation codes
+  are cancelled. Nothing is deleted; **Reactivate** restores access with the same password. The page shows who
+  deactivated the account and when (`deactivatedBy`, `deactivatedAt`). Nobody can deactivate themselves, and the last active
+  administrator can never be deactivated, even if two administrators deactivate each other at the same moment (a short
+  lock in the `locks` collection makes these changes take turns; if the website stops in the middle, the lock expires by
+  itself after 30 seconds).
 - **Uploads.** Images must be JPEG or PNG and at most 5 MB. The browser checks the size before uploading, and the
   server checks it again (`web/UploadSizeFilter.java` turns a too-large upload into the normal "too large" message
   instead of a "Forbidden" error).
@@ -296,14 +302,15 @@ items not on the new menu are removed, the customer is told which ones and why, 
 | `config/DatabaseInitializer.java` | Pings MongoDB, creates collections and indexes, creates the default canteen |
 | `config/SecurityConfig.java` | Login, logout, role rules, BCrypt, CSRF |
 | `service/PasswordService.java`, `web/PasswordController.java` | Change password, reset by an administrator, "Forgot password?" page |
-| `web/PasswordCheckInterceptor.java`, `config/WebConfig.java` | Logs out sessions older than a password change; after a reset, only the change-password page opens |
+| `web/PasswordCheckInterceptor.java`, `config/WebConfig.java` | Logs out disabled or deactivated accounts and sessions older than a password change; after a reset, only the change-password page opens |
 | `config/AdminAccountSetup.java` | Creates the first administrator from environment variables |
 | `service/AdminRegistrationService.java` | `/admin/register`: first-administrator setup and invitation codes |
 | `web/AdminRegistrationController.java` | Administrator registration page and invitation button |
 | `config/MongoConnectionProblem.java` | Explains connection failures in plain English |
 | `config/StarterMenuSetup.java` | One-time default meal sessions and draft food list from the printed menu |
 | `model/MealType.java` | Breakfast / Lunch / Snacks / Other; decides where Chinese food is allowed |
-| `web/AdminAccountController.java` | Accounts page (disable / enable student and faculty accounts) |
+| `web/AdminAccountController.java` | Accounts page (disable / enable student and faculty accounts, administrators) |
+| `service/AdminAccessService.java` | Deactivate / reactivate administrators; at least one always stays active |
 | `web/UploadSizeFilter.java` | Friendly message for uploads larger than 5 MB |
 | `model/*.java` | One class per MongoDB collection (User, Canteen, MenuItem, MealSession, DailyMenu, Order, Payment, TokenCounter) |
 | `repository/*.java` | Database access interfaces |

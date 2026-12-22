@@ -16,6 +16,8 @@ public class AdminInvite {
     /** Set when the invitation has been used; it can never be used again. */
     private String usedBy;
     private Instant usedAt;
+    /** Set when the administrator who created it was deactivated before it was used. */
+    private Instant cancelledAt;
 
     public AdminInvite() {
     }
@@ -28,7 +30,7 @@ public class AdminInvite {
     }
 
     public boolean isOpenAt(Instant now) {
-        return usedAt == null && expiresAt != null && now.isBefore(expiresAt);
+        return usedAt == null && cancelledAt == null && expiresAt != null && now.isBefore(expiresAt);
     }
 
     public String getCodeHash() { return codeHash; }
@@ -48,4 +50,7 @@ public class AdminInvite {
 
     public Instant getUsedAt() { return usedAt; }
     public void setUsedAt(Instant usedAt) { this.usedAt = usedAt; }
+
+    public Instant getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(Instant cancelledAt) { this.cancelledAt = cancelledAt; }
 }

@@ -16,15 +16,17 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Two password checks before every page of a logged-in person (see WebConfig for the few exceptions):
+ * Three checks before every page of a logged-in person (see WebConfig for the few exceptions):
  *
- * 1. The password was changed or reset after this session logged in: the session is logged out. A login
+ * 1. The account was disabled (student, faculty) or deactivated (administrator): the session is logged out,
+ *    so the access ends at once and not only at the next login.
+ * 2. The password was changed or reset after this session logged in: the session is logged out. A login
  *    carries the password hash it started with, so a different hash in the database means "older login".
  *    PasswordController gives the session that made the change the new hash, so that one stays logged in.
- * 2. An administrator reset the password: only /account/password opens (and logging out works) until the
+ * 3. An administrator reset the password: only /account/password opens (and logging out works) until the
  *    person has chosen their own password.
  *
- * Both ask the database each time, so they take effect at once in every open session.
+ * They ask the database each time, so they take effect at once in every open session.
  */
 @Component
 public class PasswordCheckInterceptor implements HandlerInterceptor {
@@ -44,6 +46,12 @@ public class PasswordCheckInterceptor implements HandlerInterceptor {
         User account = userRepository.findById(user.getId()).orElse(null);
         if (account == null) {
             return true;
+        }
+        if (!account.isActive()) {
+            new SecurityContextLogoutHandler().logout(request, response, login);
+            response.sendRedirect(request.getContextPath()
+                    + (user.isAdmin() ? "/admin/login?deactivated" : "/login?disabled"));
+            return false;
         }
         if (!Objects.equals(user.getPassword(), account.getPasswordHash())) {
             new SecurityContextLogoutHandler().logout(request, response, login);

@@ -192,8 +192,9 @@ public class UserService {
     }
 
     /**
-     * Disables or re-enables a student or faculty account. A disabled account cannot log in or place
-     * orders; its past orders are kept. Administrator accounts cannot be changed here.
+     * Disables or re-enables a student or faculty account. A disabled account is logged out at
+     * its next request (see PasswordCheckInterceptor) and cannot log in or place orders; its past orders are kept. Administrator accounts cannot be changed here
+     * (see AdminAccessService).
      */
     public User setCustomerActive(String userId, boolean active) {
         User user = userRepository.findById(userId)

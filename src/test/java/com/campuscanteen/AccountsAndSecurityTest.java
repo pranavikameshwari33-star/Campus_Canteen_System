@@ -3,6 +3,7 @@ package com.campuscanteen;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -20,6 +21,7 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.campuscanteen.model.DailyMenu;
@@ -175,6 +177,51 @@ class AccountsAndSecurityTest extends IntegrationTestBase {
                 .with(user(admin)).with(csrf())).andExpect(status().is3xxRedirection());
         mvc.perform(formLogin("/login").userParameter("collegeId").user("21CS600").password("password123"))
                 .andExpect(authenticated().withRoles("STUDENT"));
+    }
+
+    @Test
+    void disablingAnAccountLogsThePersonOutOnTheNextRequest() throws Exception {
+        MenuItem tea = menuItem("Tea", "10");
+        DailyMenu menu = publishMenu(lunch(), tea);
+        CanteenUserDetails admin = new CanteenUserDetails(admin("ADMIN6"));
+        customer(Role.STUDENT, "21CS699");
+        MockHttpSession someoneElse = loggedIn("21CS699");
+
+        for (Role role : new Role[] {Role.STUDENT, Role.FACULTY}) {
+            String collegeId = "DISABLE-" + role;
+            User person = customer(role, collegeId);
+            Order order = placeOrder(person, menu, Map.of(tea, 1));
+            MockHttpSession laptop = loggedIn(collegeId);
+            MockHttpSession phone = loggedIn(collegeId);
+            MockHttpSession openOrderPage = loggedIn(collegeId);
+            mvc.perform(get("/home").session(laptop)).andExpect(status().isOk());
+
+            mvc.perform(post("/admin/accounts/" + person.getId() + "/active").param("active", "false")
+                    .with(user(admin)).with(csrf())).andExpect(redirectedUrl("/admin/accounts"));
+
+            // Every open session ends at its next request: a page, a button and the live order page's check.
+            mvc.perform(get("/home").session(laptop)).andExpect(redirectedUrl("/login?disabled"))
+                    .andExpect(unauthenticated());
+            mvc.perform(post("/cart/add").session(phone).with(csrf()).param("menuItemId", tea.getId()))
+                    .andExpect(redirectedUrl("/login?disabled"));
+            mvc.perform(get("/orders/" + order.getId() + "/status").session(openOrderPage))
+                    .andExpect(redirectedUrl("/login?disabled"));
+            assertTrue(laptop.isInvalid() && phone.isInvalid() && openOrderPage.isInvalid());
+
+            mvc.perform(post("/admin/accounts/" + person.getId() + "/active").param("active", "true")
+                    .with(user(admin)).with(csrf()));
+            mvc.perform(get("/home").session(loggedIn(collegeId))).andExpect(status().isOk());
+        }
+        mvc.perform(get("/login?disabled")).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("your account has been disabled by the canteen")));
+        mvc.perform(get("/home").session(someoneElse)).andExpect(status().isOk());
+    }
+
+    private MockHttpSession loggedIn(String collegeId) throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/login").session(session).with(csrf())
+                .param("collegeId", collegeId).param("password", "password123")).andExpect(authenticated());
+        return session;
     }
 
     @Test

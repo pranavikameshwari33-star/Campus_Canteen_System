@@ -71,8 +71,12 @@ public class AdminRegistrationController {
     /** An existing administrator creates a one-time code for a new administrator (Accounts page). */
     @PostMapping("/admin/accounts/invite")
     public String invite(@AuthenticationPrincipal CanteenUserDetails admin, RedirectAttributes redirect) {
-        NewInvite invite = adminRegistrationService.createInvite(admin.getCollegeId());
-        redirect.addFlashAttribute("newInvite", invite);
+        try {
+            NewInvite invite = adminRegistrationService.createInvite(admin.getCollegeId());
+            redirect.addFlashAttribute("newInvite", invite);
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/admin/accounts";
     }
 

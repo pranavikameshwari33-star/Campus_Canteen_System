@@ -8,7 +8,8 @@
     <p class="auth-brand">Campus Canteen · Staff</p>
     <h1>Canteen administrator login</h1>
     <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}">Success</div>
-    <div class="alert alert-error" role="alert" th:if="${param.error}">Incorrect administrator ID or password.</div>
+    <div class="alert alert-error" role="alert" th:if="${param.error}">Incorrect administrator ID or password, or the account has been disabled by the canteen.</div>
+    <div class="alert alert-error" role="alert" th:if="${param.deactivated}">You were logged out because your administrator account has been deactivated.</div>
     <div class="alert alert-error" role="alert" th:if="${param.unavailable}">Login is not possible right now because the database cannot be reached. Please try again in a minute.</div>
 
     <form th:action="@{/login}" method="post">

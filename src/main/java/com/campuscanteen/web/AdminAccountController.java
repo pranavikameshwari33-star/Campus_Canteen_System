@@ -17,16 +17,18 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.campuscanteen.model.User;
 import com.campuscanteen.security.CanteenUserDetails;
+import com.campuscanteen.service.AdminAccessService;
 import com.campuscanteen.service.AdminRegistrationService;
 import com.campuscanteen.service.BusinessException;
 import com.campuscanteen.service.PasswordService;
 import com.campuscanteen.service.UserService;
 
 /**
- * Also resets forgotten passwords (see PasswordService.resetByAdmin).
  * Administrator page listing administrators (with invitation codes for new administrators) and
  * student and faculty accounts, where an account can be disabled
  * (for example if it was registered with someone else's roll number) or enabled again.
+ * Also resets forgotten passwords (see PasswordService.resetByAdmin) and deactivates or reactivates other
+ * administrators (see AdminAccessService).
  */
 @Controller
 @RequestMapping("/admin/accounts")
@@ -34,11 +36,13 @@ public class AdminAccountController {
 
     private final UserService userService;
     private final AdminRegistrationService adminRegistrationService;
+    private final AdminAccessService adminAccessService;
     private final PasswordService passwordService;
     private final Clock clock;
 
     public AdminAccountController(UserService userService, AdminRegistrationService adminRegistrationService,
-                                  PasswordService passwordService, Clock clock) {
+                                  AdminAccessService adminAccessService, PasswordService passwordService, Clock clock) {
+        this.adminAccessService = adminAccessService;
         this.passwordService = passwordService;
         this.clock = clock;
         this.userService = userService;
@@ -60,8 +64,35 @@ public class AdminAccountController {
                             @RequestParam(required = false) String q, RedirectAttributes redirect) {
         User user = userService.setCustomerActive(id, active);
         redirect.addFlashAttribute("success", "Account " + user.getCollegeId()
-                + (active ? " enabled. The person can log in again." : " disabled. The person can no longer log in or order."));
+                + (active ? " enabled. The person can log in again." : " disabled. The person is logged out and can no longer log in or order."));
         return backToAccounts(q);
+    }
+
+    /** Takes administrator access away from another administrator. The safety rules are in AdminAccessService. */
+    @PostMapping("/{id}/deactivate-admin")
+    public String deactivateAdmin(@AuthenticationPrincipal CanteenUserDetails admin, @PathVariable String id,
+                                  RedirectAttributes redirect) {
+        try {
+            User user = adminAccessService.deactivate(id, admin.getId());
+            redirect.addFlashAttribute("success", "Administrator " + user.getCollegeId() + " deactivated. They are logged "
+                    + "out and can no longer log in. Their unused invitation codes were cancelled.");
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return backToAccounts(null);
+    }
+
+    @PostMapping("/{id}/reactivate-admin")
+    public String reactivateAdmin(@AuthenticationPrincipal CanteenUserDetails admin, @PathVariable String id,
+                                  RedirectAttributes redirect) {
+        try {
+            User user = adminAccessService.reactivate(id, admin.getId());
+            redirect.addFlashAttribute("success", "Administrator " + user.getCollegeId()
+                    + " reactivated. They can log in again with their old password.");
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return backToAccounts(null);
     }
 
     /**

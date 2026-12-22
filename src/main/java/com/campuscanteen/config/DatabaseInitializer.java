@@ -35,7 +35,7 @@ public class DatabaseInitializer implements ApplicationRunner {
 
     public static final List<String> COLLECTIONS = List.of(
             "users", "canteens", "menuItems", "mealSessions", "dailyMenus", "orders", "payments", "tokenCounters",
-            "pushSubscriptions");
+            "pushSubscriptions", "locks");
 
     private final MongoTemplate mongo;
     private final CanteenService canteenService;

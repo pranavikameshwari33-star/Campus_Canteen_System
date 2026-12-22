@@ -42,6 +42,9 @@ public class User {
     /** College ID of the administrator who last reset the password, and when (null if never). */
     private String passwordResetBy;
     private Instant passwordResetAt;
+    /** Administrators only: college ID of the administrator who took the access away, and when (null while active). */
+    private String deactivatedBy;
+    private Instant deactivatedAt;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -92,4 +95,10 @@ public class User {
 
     public Instant getPasswordResetAt() { return passwordResetAt; }
     public void setPasswordResetAt(Instant passwordResetAt) { this.passwordResetAt = passwordResetAt; }
+
+    public String getDeactivatedBy() { return deactivatedBy; }
+    public void setDeactivatedBy(String deactivatedBy) { this.deactivatedBy = deactivatedBy; }
+
+    public Instant getDeactivatedAt() { return deactivatedAt; }
+    public void setDeactivatedAt(Instant deactivatedAt) { this.deactivatedAt = deactivatedAt; }
 }

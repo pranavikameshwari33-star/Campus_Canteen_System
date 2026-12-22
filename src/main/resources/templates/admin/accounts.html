@@ -15,19 +15,35 @@
 
     <h2>Canteen administrators</h2>
     <p class="muted">Before you reset anyone's password, check their college ID card in person.</p>
-    <div class="table-wrap narrow">
+    <p class="muted">Deactivate an administrator who no longer works for the canteen. The account and its history are kept,
+        and you can reactivate it later.</p>
+    <div class="table-wrap">
         <table>
-            <thead><tr><th>Administrator ID</th><th>Name</th><th>Since</th><th>Password</th></tr></thead>
+            <thead><tr><th>Administrator ID</th><th>Name</th><th>Since</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
             <tr th:each="a : ${admins}">
                 <td th:text="${a.collegeId}">CANTEENADMIN01</td>
                 <td th:text="${a.name}">Name</td>
                 <td th:text="${@fmt.dateTime(a.createdAt)}">date</td>
                 <td>
+                    <span class="status" th:if="${a.active}">Active</span>
+                    <span class="status status-inactive" th:unless="${a.active}">Deactivated</span>
+                    <div class="small muted" th:if="${!a.active and a.deactivatedAt != null}"
+                         th:text="'by ' + ${a.deactivatedBy} + ', ' + ${@fmt.dateTime(a.deactivatedAt)}">by ADMIN1, date</div>
+                </td>
+                <td class="row-actions">
                     <a th:if="${a.id == currentUser.id}" th:href="@{/account/password}">Change your password</a>
                     <form th:unless="${a.id == currentUser.id}" th:action="@{/admin/accounts/{id}/reset-password(id=${a.id})}" method="post"
                           th:attr="data-confirm='Reset the password of administrator ' + ${a.collegeId} + '? Their current password stops working.'">
                         <button type="submit" class="link-button">Reset password</button>
+                    </form>
+                    <form th:if="${a.active and a.id != currentUser.id}" th:action="@{/admin/accounts/{id}/deactivate-admin(id=${a.id})}" method="post"
+                          th:attr="data-confirm='Deactivate admin ' + ${a.collegeId} + '? They will be logged out and can no longer manage the canteen.'">
+                        <button type="submit" class="link-button link-danger">Deactivate</button>
+                    </form>
+                    <form th:unless="${a.active}" th:action="@{/admin/accounts/{id}/reactivate-admin(id=${a.id})}" method="post"
+                          th:attr="data-confirm='Reactivate admin ' + ${a.collegeId} + '? They can log in and manage the canteen again.'">
+                        <button type="submit" class="link-button">Reactivate</button>
                     </form>
                 </td>
             </tr>
@@ -54,7 +70,9 @@
                 <td>
                     <span th:if="${i.usedAt != null}" th:text="'Used by ' + ${i.usedBy} + ' on ' + ${@fmt.dateTime(i.usedAt)}">Used</span>
                     <span th:if="${i.usedAt == null and i.isOpenAt(now)}" th:text="'Unused, valid until ' + ${@fmt.dateTime(i.expiresAt)}">Unused</span>
-                    <span th:if="${i.usedAt == null and !i.isOpenAt(now)}" class="muted">Expired</span>
+                    <span th:if="${i.usedAt == null and i.cancelledAt != null}" class="muted"
+                          th:text="'Cancelled on ' + ${@fmt.dateTime(i.cancelledAt)}">Cancelled</span>
+                    <span th:if="${i.usedAt == null and i.cancelledAt == null and !i.isOpenAt(now)}" class="muted">Expired</span>
                 </td>
             </tr>
             </tbody>
@@ -63,7 +81,7 @@
 
     <h2>Student and faculty accounts</h2>
     <p class="muted">People register themselves with their roll number or faculty ID. These IDs are checked for format and
-        duplicates only, not against an official college list. If an account looks wrong, disable it: the person can then no
+        duplicates only, not against an official college list. If an account looks wrong, disable it: the person is logged out at once and can no
         longer log in or place orders, and their past orders are kept.</p>
 
     <form th:action="@{/admin/accounts}" method="get" class="form-row">
