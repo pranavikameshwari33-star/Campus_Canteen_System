@@ -43,7 +43,8 @@ public class FoodPhotos {
             new Photo("chapati.jpg", "Chapati"), new Photo("meals.jpg", "Meals (thali)"),
             new Photo("veg-biryani.jpg", "Veg biryani"), new Photo("jeera-rice.jpg", "Jeera rice"),
             new Photo("veg-pulao.jpg", "Veg pulao"), new Photo("paneer-pulao.jpg", "Paneer pulao"),
-            new Photo("peas-pulao.jpg", "Mutter (peas) pulao"), new Photo("punugulu.jpg", "Punugulu"),
+            new Photo("peas-pulao.jpg", "Mutter (peas) pulao"),
+            new Photo("corn-pulao.jpg", "Sweet corn pulao"), new Photo("punugulu.jpg", "Punugulu"),
             new Photo("mirchi-bajji.jpg", "Mirchi bajji"), new Photo("onion-pakoda.jpg", "Onion pakodi"),
             new Photo("pakoda.jpg", "Pakodi"), new Photo("palak-pakoda.jpg", "Palak pakodi"),
             new Photo("veg-cutlet.jpg", "Veg cutlet"), new Photo("bread-bajji.jpg", "Bread bajji"),
@@ -51,8 +52,11 @@ public class FoodPhotos {
             new Photo("baby-corn-manchurian.jpg", "Baby corn manchurian"),
             new Photo("veg-fried-rice.jpg", "Veg fried rice"), new Photo("schezwan-fried-rice.jpg", "Schezwan fried rice"),
             new Photo("veg-noodles.jpg", "Veg noodles"), new Photo("hakka-noodles.jpg", "Hakka noodles"),
-            new Photo("schezwan-noodles.jpg", "Schezwan noodles"), new Photo("veg-manchurian.jpg", "Veg manchurian"),
+            new Photo("schezwan-noodles.jpg", "Schezwan noodles"),
+            new Photo("paneer-noodles.jpg", "Paneer noodles"), new Photo("manchurian-noodles.jpg", "Manchurian noodles"),
+            new Photo("veg-manchurian.jpg", "Veg manchurian"),
             new Photo("gobi-manchurian.jpg", "Gobi manchurian"), new Photo("gobi-65.jpg", "Gobi 65"),
+            new Photo("chilli-gobi.jpg", "Chilli gobi"),
             new Photo("paneer-65.jpg", "Paneer 65"), new Photo("chilli-paneer.jpg", "Chilli paneer"),
             new Photo("chilli-potato.jpg", "Crispy chilli potato"));
 
@@ -86,6 +90,7 @@ public class FoodPhotos {
         name("veg pulao", "veg-pulao.jpg"); name("special veg pulao", "veg-pulao.jpg");
         name("paneer pulao", "paneer-pulao.jpg"); name("special paneer pulao", "paneer-pulao.jpg");
         name("mutter pulao", "peas-pulao.jpg"); name("special mutter pulao", "peas-pulao.jpg");
+        name("sweet corn pulao", "corn-pulao.jpg"); name("special sweet corn pulao", "corn-pulao.jpg");
         name("punugulu", "punugulu.jpg");
         name("mirchi bajji", "mirchi-bajji.jpg"); name("onion mirchi bajji", "mirchi-bajji.jpg");
         name("onion pakodi", "onion-pakoda.jpg"); name("onion pakoda", "onion-pakoda.jpg");
@@ -101,9 +106,12 @@ public class FoodPhotos {
         name("veg noodles", "veg-noodles.jpg");
         name("veg hakka noodles", "hakka-noodles.jpg"); name("hakka noodles", "hakka-noodles.jpg");
         name("schezwan noodles", "schezwan-noodles.jpg");
+        name("paneer noodles", "paneer-noodles.jpg");
+        name("manchurian noodles", "manchurian-noodles.jpg");
         name("veg manchurian", "veg-manchurian.jpg");
         name("gobi manchurian", "gobi-manchurian.jpg");
         name("gobi 65", "gobi-65.jpg");
+        name("chilli gobi", "chilli-gobi.jpg");
         name("paneer 65", "paneer-65.jpg");
         name("chilli paneer", "chilli-paneer.jpg");
         name("crispy chilli potato", "chilli-potato.jpg"); name("chilli potato", "chilli-potato.jpg");

@@ -189,7 +189,7 @@ that it was done; a draft you delete stays deleted).
 2. **Food items**: correct names, untick **Name needs confirmation**, change categories, add missing items, set a usual
    price if you like, and **Delete** unwanted drafts (only possible for items never used on a menu or in an order;
    otherwise **Deactivate**). Use the *Drafts only* filter to see what still needs attention.
-   **Photos:** 48 of the 60 starter items automatically show a real photo of that dish (bundled in
+   **Photos:** 51 of the 60 starter items automatically show a real photo of that dish (bundled in
    `static/images/food`, from Wikimedia Commons; authors and licences on `/images/food/credits.html`, linked in the footer).
    Items without a matching photo show "No photo" rather than a photo of a different dish. On **Edit**, you can choose another
    bundled photo, upload your own (JPEG/PNG, max 5 MB, saved in `uploads/menu-photos`) or paste a link; only the photo's
