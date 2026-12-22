@@ -10,6 +10,7 @@
     <div th:replace="~{fragments/layout :: messages}"></div>
     <div class="alert alert-error" role="alert" th:if="${param.error}">Incorrect college ID or password, or the account has been disabled by the canteen.</div>
     <div class="alert alert-error" role="alert" th:if="${param.unavailable}">Login is not possible right now because the database cannot be reached. Please try again in a minute.</div>
+    <div class="alert alert-info" role="status" th:if="${param['password-changed']}">The password of this account was changed, so you were logged out. Please log in again.</div>
     <div class="alert alert-success" role="status" th:if="${param.logout}">You have been logged out.</div>
     <div class="alert alert-error" role="alert" th:if="${param['google-domain']}">Please sign in with your college Google account.</div>
     <div class="alert alert-error" role="alert" th:if="${param['google-admin']}">Administrator accounts cannot use Google sign-in. Please use the <a th:href="@{/admin/login}">administrator login</a>.</div>

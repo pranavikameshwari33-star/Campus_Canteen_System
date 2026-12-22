@@ -19,7 +19,4 @@ public interface UserRepository extends MongoRepository<User, String> {
     Optional<User> findByGoogleSubject(String googleSubject);
 
     boolean existsByRole(Role role);
-
-    /** False when the field is missing (accounts created before it existed). */
-    boolean existsByIdAndMustChangePasswordTrue(String id);
 }

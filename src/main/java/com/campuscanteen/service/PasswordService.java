@@ -3,6 +3,7 @@ package com.campuscanteen.service;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -20,8 +21,8 @@ import com.campuscanteen.web.form.ChangePasswordForm;
  * Changing and resetting Campus Canteen passwords (Google passwords are never seen by this application).
  *
  * - change: the logged-in person sets a new password. They prove who they are with the current password, or
- *   by having logged in with Google in this session (that is also how a Google user who forgot the canteen
- *   password gets back in).
+ *   by having signed in with Google in the last 10 minutes (that is also how a Google user who forgot the
+ *   canteen password gets back in). An older Google login is not enough, for example on a phone left unlocked.
  * - resetByAdmin: an administrator, after checking the college ID card in person, creates a temporary
  *   password. It is shown once, only its BCrypt hash is stored, and it must be replaced at the next login.
  *
@@ -29,6 +30,8 @@ import com.campuscanteen.web.form.ChangePasswordForm;
  */
 @Service
 public class PasswordService {
+
+    public static final Duration GOOGLE_SIGN_IN_VALID_FOR = Duration.ofMinutes(10);
 
     static final int TEMPORARY_LENGTH = 12;
     /** Letters and digits without the ones that look alike: 0 O o, 1 l I i. */
@@ -54,15 +57,26 @@ public class PasswordService {
         return userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Account not found"));
     }
 
-    /** Sets a new password. googleLogin: this session was started with "Sign in with Google". */
-    public void change(String userId, ChangePasswordForm form, boolean googleLogin) {
+    /** True if the Google sign-in is at most 10 minutes old. Null means a login with a password. */
+    public boolean isRecentGoogleSignIn(Instant googleSignInAt) {
+        return googleSignInAt != null && !Instant.now(clock).isAfter(googleSignInAt.plus(GOOGLE_SIGN_IN_VALID_FOR));
+    }
+
+    /**
+     * Sets a new password and returns the updated account. googleSignInAt: when this session signed in with
+     * Google, or null for a password login. All other sessions are logged out (see PasswordCheckInterceptor).
+     */
+    public User change(String userId, ChangePasswordForm form, Instant googleSignInAt) {
         User user = getAccount(userId);
         String oldHash = user.getPasswordHash();
-        if (!googleLogin) {
+        if (!isRecentGoogleSignIn(googleSignInAt)) {
             if (oldHash == null) {
-                throw new BusinessException("Sign in with Google first, then set a password.");
+                throw new BusinessException("Sign in with Google again first, then set a password.");
             }
             String current = form.getCurrentPassword();
+            if (googleSignInAt != null && (current == null || current.isEmpty())) {
+                throw new BusinessException("Enter your current password, or sign in with Google again first.");
+            }
             if (current == null || current.isEmpty() || !passwordEncoder.matches(current, oldHash)) {
                 throw new BusinessException("The current password is not correct.");
             }
@@ -86,6 +100,7 @@ public class PasswordService {
         if (mongo.updateFirst(unchanged, update, User.class).getMatchedCount() == 0) {
             throw new BusinessException("The password was changed a moment ago. Please try again.");
         }
+        return getAccount(userId);
     }
 
     /** Gives the account a temporary password. Administrators cannot do this to their own account. */

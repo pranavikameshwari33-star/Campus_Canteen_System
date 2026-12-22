@@ -71,6 +71,50 @@ class PasswordTest extends IntegrationTestBase {
         return temporary.password();
     }
 
+    private void assertLoggedOut(MockHttpSession session, String page) throws Exception {
+        mvc.perform(get(page).session(session)).andExpect(redirectedUrl("/login?password-changed"))
+                .andExpect(unauthenticated());
+        assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void changingThePasswordLogsOutOtherSessionsOnly() throws Exception {
+        customer(Role.STUDENT, "21CS808");
+        customer(Role.STUDENT, "21CS809");
+        MockHttpSession laptop = loggedIn("21CS808", OLD);
+        MockHttpSession phone = loggedIn("21CS808", OLD);
+        MockHttpSession tablet = loggedIn("21CS808", OLD);
+        MockHttpSession someoneElse = loggedIn("21CS809", OLD);
+
+        change(laptop, "wrong-password", NEW, NEW).andExpect(status().isOk());
+        mvc.perform(get("/home").session(phone)).andExpect(status().isOk());   // nothing changed yet
+
+        change(laptop, OLD, NEW, NEW).andExpect(redirectedUrl("/account/password"));
+
+        assertLoggedOut(phone, "/orders");
+        mvc.perform(post("/cart/add").session(tablet).with(csrf()).param("menuItemId", "x"))
+                .andExpect(redirectedUrl("/login?password-changed"));
+        mvc.perform(get("/login?password-changed"))
+                .andExpect(content().string(Matchers.containsString("you were logged out")));
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(get("/home").session(laptop)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/home").session(someoneElse)).andExpect(status().isOk());
+        change(laptop, NEW, "a-third-password", "a-third-password").andExpect(redirectedUrl("/account/password"));
+    }
+
+    @Test
+    void resettingAnAdministratorLogsOutTheirSessionsButNotYours() throws Exception {
+        User other = admin("ADMIN2");
+        admin("ADMIN1");
+        MockHttpSession otherSession = loggedIn("ADMIN2", "adminpass123");
+        MockHttpSession mine = loggedIn("ADMIN1", "adminpass123");
+        mvc.perform(post("/admin/accounts/" + other.getId() + "/reset-password").session(mine).with(csrf()))
+                .andExpect(redirectedUrl("/admin/accounts"));
+        assertLoggedOut(otherSession, "/admin/queue");
+        mvc.perform(get("/admin/queue").session(mine)).andExpect(status().isOk());
+    }
+
     @Test
     void correctCurrentPasswordChangesThePassword() throws Exception {
         User student = customer(Role.STUDENT, "21CS801");
@@ -155,8 +199,8 @@ class PasswordTest extends IntegrationTestBase {
         Document raw = mongo.getCollection("users").find(new Document("_id", new ObjectId(student.getId()))).first();
         assertFalse(raw.toJson().contains(temporary), "The temporary password is not stored");
 
-        // A session from before the reset is stopped too.
-        mvc.perform(get("/menu").session(alreadyLoggedIn)).andExpect(redirectedUrl("/account/password"));
+        // A session from before the reset is logged out, even on the change-password page.
+        assertLoggedOut(alreadyLoggedIn, "/account/password");
 
         logIn("21CS803", OLD, new MockHttpSession()).andExpect(unauthenticated());
         MockHttpSession session = loggedIn("21CS803", temporary);

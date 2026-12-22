@@ -424,7 +424,7 @@ class GoogleSignInTest extends IntegrationTestBase {
         OidcIdToken idToken = OidcIdToken.withTokenValue("id-token")
                 .claims(c -> c.putAll(collegeAccount("google-sub-8", "fac200@" + DOMAIN)))
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(3600)).build();
-        CanteenOidcUser principal = new CanteenOidcUser(faculty, idToken);
+        CanteenOidcUser principal = new CanteenOidcUser(faculty, idToken, Instant.now(clock));
         assertEquals("Test FAC-200", principal.getName());     // display name, as the navigation bar expects
         assertEquals("ROLE_FACULTY", principal.getAuthorities().iterator().next().getAuthority());
 
@@ -475,11 +475,12 @@ class GoogleSignInTest extends IntegrationTestBase {
         User user = customer(Role.STUDENT, "25CS302");
         linkGoogle(user, "google-sub-302", "x302@" + DOMAIN);
         mongo.updateFirst(new Query(Criteria.where("_id").is(user.getId())), new Update().unset("passwordHash"), User.class);
+        user = userRepository.findById(user.getId()).orElseThrow();
 
         mvc.perform(post("/account/password").with(user(new CanteenUserDetails(user))).with(csrf())
                         .param("newPassword", "first-password").param("confirmPassword", "first-password"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("Sign in with Google first")));
+                .andExpect(content().string(Matchers.containsString("Sign in with Google again first")));
         assertNull(userRepository.findById(user.getId()).orElseThrow().getPasswordHash());
     }
 
@@ -502,5 +503,52 @@ class GoogleSignInTest extends IntegrationTestBase {
                 .param("collegeId", "25CS303").param("password", "brand-new-pass")).andExpect(authenticated());
         setPassword(passwordLogin, "another-pass").andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("The current password is not correct.")));
+    }
+
+    @Test
+    void settingAPasswordNeedsAGoogleSignInFromTheLastTenMinutes() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        signInWithGoogle(session, "google-sub-304", "x304@" + DOMAIN, c -> { });
+        completeRegistration(session, "25CS304", null).andExpect(redirectedUrl("/home"));
+        String userId = loggedInUser(session).getId();
+
+        clock.setTime(LocalTime.NOON.plusMinutes(11));
+        mvc.perform(get("/account/password").session(session)).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("Sign in with Google again")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("name=\"newPassword\""))));
+        setPassword(session, "first-password").andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("Sign in with Google again first")));
+        assertNull(userRepository.findById(userId).orElseThrow().getPasswordHash());
+
+        // Signing in again (in the same browser) opens a new 10-minute window.
+        signInWithGoogle(session, "google-sub-304", "x304@" + DOMAIN, c -> { }).andExpect(redirectedUrl("/home"));
+        clock.setTime(LocalTime.NOON.plusMinutes(20));
+        setPassword(session, "first-password").andExpect(redirectedUrl("/account/password"));
+        mvc.perform(get("/home").session(session)).andExpect(status().isOk());   // still logged in
+
+        // Changing the password did not extend the window.
+        clock.setTime(LocalTime.NOON.plusMinutes(22));
+        setPassword(session, "second-password").andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("Enter your current password, or sign in with Google again")));
+        // With an old Google sign-in the current password still works.
+        mvc.perform(post("/account/password").session(session).with(csrf()).param("currentPassword", "first-password")
+                        .param("newPassword", "second-password").param("confirmPassword", "second-password"))
+                .andExpect(redirectedUrl("/account/password"));
+    }
+
+    @Test
+    void passwordChangeLogsOutOtherGoogleSessions() throws Exception {
+        User user = customer(Role.STUDENT, "25CS305");
+        linkGoogle(user, "google-sub-305", "x305@" + DOMAIN);
+        MockHttpSession phone = new MockHttpSession();
+        MockHttpSession laptop = new MockHttpSession();
+        signInWithGoogle(phone, "google-sub-305", "x305@" + DOMAIN, c -> { });
+        signInWithGoogle(laptop, "google-sub-305", "x305@" + DOMAIN, c -> { });
+
+        setPassword(laptop, "brand-new-pass").andExpect(redirectedUrl("/account/password"));
+
+        mvc.perform(get("/home").session(phone)).andExpect(redirectedUrl("/login?password-changed"));
+        mvc.perform(get("/home").session(laptop)).andExpect(status().isOk());
+        assertInstanceOf(CanteenOidcUser.class, loggedInUser(laptop));
     }
 }

@@ -73,7 +73,7 @@ public class CollegeOidcUserService implements OAuth2UserService<OidcUserRequest
         if (!user.isActive()) {
             throw refuse(ACCOUNT_DISABLED);
         }
-        return new CanteenOidcUser(user, idToken);
+        return new CanteenOidcUser(user, idToken, Instant.now(clock));
     }
 
     /** Returns the email in lower case if the ID token belongs to a verified college account; refuses otherwise. */

@@ -127,7 +127,7 @@ public class GoogleRegistrationController {
     private void logIn(User user, PendingGoogleSignup google, HttpServletRequest request, HttpServletResponse response) {
         request.getSession().removeAttribute(PendingGoogleSignup.SESSION_ATTRIBUTE);
         request.changeSessionId();   // new session ID at login (protects against session fixation)
-        CanteenOidcUser principal = new CanteenOidcUser(user, google.idToken());
+        CanteenOidcUser principal = new CanteenOidcUser(user, google.idToken(), google.createdAt());
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new OAuth2AuthenticationToken(principal, principal.getAuthorities(),
                 GoogleLoginConfig.REGISTRATION_ID));

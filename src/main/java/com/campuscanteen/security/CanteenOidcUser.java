@@ -1,5 +1,6 @@
 package com.campuscanteen.security;
 
+import java.time.Instant;
 import java.util.Map;
 
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -21,10 +22,17 @@ import com.campuscanteen.model.User;
 public class CanteenOidcUser extends CanteenUserDetails implements OidcUser {
 
     private final OidcIdToken idToken;
+    /** When the person signed in with Google (needed to set a password, see PasswordService). */
+    private final Instant signedInAt;
 
-    public CanteenOidcUser(User user, OidcIdToken idToken) {
+    public CanteenOidcUser(User user, OidcIdToken idToken, Instant signedInAt) {
         super(user);
         this.idToken = idToken;
+        this.signedInAt = signedInAt;
+    }
+
+    public Instant getSignedInAt() {
+        return signedInAt;
     }
 
     @Override

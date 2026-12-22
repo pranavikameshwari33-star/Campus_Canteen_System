@@ -148,8 +148,10 @@ The program's source is `src/main/java/com/campuscanteen/tools/AdminPasswordRese
 ### Changing and resetting passwords
 
 - **Change password** (top of every page, `/account/password`): current password, then the new one (8-64 characters).
-  Accounts without a password (Google only) can set one there. After a Google login the current password is not asked
-  for, because Google has just confirmed who the person is; that is how a linked student who forgot it gets back in.
+  Accounts without a password (Google only) can set one there. For 10 minutes after a Google
+  sign-in the current password is not asked for; that is how a linked student who forgot it gets back in. Later, sign in
+  with Google again first.
+- Changing or resetting a password **logs out every other session** of that account.
 - **Forgot password?** (`/forgot-password`, linked on both login pages) only explains what to do. No emails are sent.
 - **Reset password** on the **Accounts** page: check the person's college ID card first. The page shows a random
   12-character temporary password **once**; only its BCrypt hash is stored. Until the person has chosen their own password,
@@ -269,7 +271,7 @@ items not on the new menu are removed, the customer is told which ones and why, 
 | `config/DatabaseInitializer.java` | Pings MongoDB, creates collections and indexes, creates the default canteen |
 | `config/SecurityConfig.java` | Login, logout, role rules, BCrypt, CSRF |
 | `service/PasswordService.java`, `web/PasswordController.java` | Change password, reset by an administrator, "Forgot password?" page |
-| `web/MustChangePasswordInterceptor.java`, `config/WebConfig.java` | After a reset, only the change-password page opens |
+| `web/PasswordCheckInterceptor.java`, `config/WebConfig.java` | Logs out sessions older than a password change; after a reset, only the change-password page opens |
 | `config/AdminAccountSetup.java` | Creates the first administrator from environment variables |
 | `service/AdminRegistrationService.java` | `/admin/register`: first-administrator setup and invitation codes |
 | `web/AdminRegistrationController.java` | Administrator registration page and invitation button |
