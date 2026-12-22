@@ -25,7 +25,7 @@ import com.campuscanteen.security.GoogleLoginFailureHandler;
  * the only protection.
  *
  * - Public: welcome page, login, registration (customer and administrator), CSS/JS, the bundled food photos and the
- *   two files that let a phone install the site and receive notifications (/manifest.webmanifest, /sw.js).
+ *   files that let a phone install the site and receive notifications (/manifest.webmanifest, /sw.js, /offline.html).
  *   /admin/register itself only creates an administrator for the very first setup or with a
  *   valid invitation code (see AdminRegistrationService).
  * - /admin/**: canteen administrators only.
@@ -52,7 +52,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/login", "/admin/login", "/admin/register", "/register",
                         "/forgot-password", "/css/**", "/js/**", "/images/**", "/error",
-                        "/sw.js", "/manifest.webmanifest", "/privacy", "/terms").permitAll()
+                        "/sw.js", "/manifest.webmanifest", "/offline.html", "/privacy", "/terms").permitAll()
                 // Google sign-in: start (/oauth2/authorization/google), Google's answer (/login/oauth2/code/google)
                 // and the last registration step. /register/complete itself requires a pending Google sign-in.
                 .requestMatchers("/oauth2/**", "/login/oauth2/**", "/register/complete").permitAll()

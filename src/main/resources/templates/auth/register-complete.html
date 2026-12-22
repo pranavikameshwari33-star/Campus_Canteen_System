@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow">
   <div class="auth-card">
-    <p class="auth-brand">Campus Canteen</p>
+    <p class="auth-brand" th:text="${@site.name}">GNITS Canteen</p>
     <h1>Complete your registration</h1>
     <p>Signed in with Google as <strong th:text="${google.name}">Name</strong>
         (<span th:text="${google.email}">name@college.edu.in</span>).

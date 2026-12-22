@@ -31,6 +31,19 @@
         </div>
     </div>
 
+    <!-- Shown by js/install.js only where the app can be installed, until the customer closes it. -->
+    <section id="install-card" class="install-card" aria-labelledby="install-title" hidden>
+        <div>
+            <h2 id="install-title">Install the app</h2>
+            <p>Open the canteen from your home screen, like any other app.</p>
+            <p class="install-apple" hidden th:insert="~{fragments/layout :: appleSteps}"></p>
+        </div>
+        <div class="actions">
+            <button type="button" class="btn" data-install>Install app</button>
+            <button type="button" class="btn btn-secondary" id="install-close">Not now</button>
+        </div>
+    </section>
+
     <h2>Your active orders</h2>
     <p th:if="${activeOrders.isEmpty()}" class="muted">You have no active orders.</p>
     <div class="table-wrap" th:unless="${activeOrders.isEmpty()}">

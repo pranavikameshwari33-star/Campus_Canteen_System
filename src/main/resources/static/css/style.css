@@ -69,6 +69,12 @@ body {
 /* main always also has class "container" (side padding), so only the top and bottom are set here. */
 main.container, main { padding-top: var(--s6); padding-bottom: var(--s7); }
 
+/* Phones with a notch: env(safe-area-inset-...) is the space it needs (0 on all other screens). The green strip
+   stays behind the clock of an installed iPhone app while the page scrolls. */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--green); z-index: 20; }
+body { padding-top: env(safe-area-inset-top); }
+.container { padding-left: max(var(--s4), env(safe-area-inset-left)); padding-right: max(var(--s4), env(safe-area-inset-right)); }
+
 /* Keyboard focus: always visible. Green ring on light backgrounds, white ring inside the green header. */
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
@@ -77,6 +83,8 @@ header.site { background: var(--green); border-top: 4px solid var(--orange); col
 .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
     gap: var(--s2) var(--s5); padding-top: var(--s3); padding-bottom: var(--s3); }
 .brand { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; color: #fff; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: var(--s2); }
+.logo { flex-shrink: 0; padding: 2px; background: #fff; border-radius: var(--radius-lg); }     /* the logo has a white background */
 nav.main { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
 nav.main a { color: #fff; text-decoration: none; font-size: 14px; font-weight: 600;
     padding: var(--s1) 0; border-bottom: 3px solid transparent; }
@@ -90,9 +98,9 @@ header.site .link-button, .user a { color: #fff; font-weight: 600; white-space: 
 header.site :focus-visible { outline-color: #fff; }
 
 /* ---------- Footer ---------- */
-footer.site { border-top: 1px solid var(--border); padding: var(--s4) 0; color: var(--muted); font-size: 13px; }
+footer.site { border-top: 1px solid var(--border); padding: var(--s4) 0 calc(var(--s4) + env(safe-area-inset-bottom)); color: var(--muted); font-size: 13px; }
 .footer-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); }
-footer.site a { color: var(--muted); }
+footer.site a, footer.site .link-button { color: var(--muted); }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
 
 /* ---------- Text ---------- */
@@ -238,10 +246,23 @@ a.stat:hover { border-color: var(--green); color: var(--text); }
     background: var(--mustard); color: var(--text); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* ---------- Order page: "ready" banner and notification switch ---------- */
-.ready-banner { position: sticky; top: 0; z-index: 10; margin-bottom: var(--s4); padding: var(--s3) var(--s4);
+.ready-banner { position: sticky; top: env(safe-area-inset-top); z-index: 10; margin-bottom: var(--s4); padding: var(--s3) var(--s4);
     background: var(--mustard); color: var(--text); border: 2px solid var(--text); border-radius: var(--radius);
     font-size: 18px; font-weight: 700; }
 .notify { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-bottom: var(--s4); }
+
+/* ---------- Installable app (js/install.js) ---------- */
+.install-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s5);
+    margin: var(--s5) 0; padding: var(--s4); background: var(--mustard-tint); border: 1px solid var(--border);
+    border-left: 4px solid var(--mustard); border-radius: var(--radius-lg); }
+.install-card h2 { margin: 0 0 var(--s1); font-size: 18px; }
+.install-card p { margin: 0; }
+.install-apple svg { vertical-align: -4px; }
+#install-help { flex-basis: 100%; margin: 0; color: var(--text); }
+.image-dialog { max-width: min(94vw, 720px); max-height: 85vh; padding: var(--s4); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); }
+.image-dialog::backdrop { background: rgba(38, 35, 31, 0.7); }
+.image-dialog img { display: block; max-width: 100%; margin-top: var(--s3); }
 
 /* ---------- Customer menu: a menu board with one heading per category, then food cards ---------- */
 .menu-toolbar { margin-bottom: var(--s2); }
@@ -357,6 +378,15 @@ ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 
     .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
     .stat { padding: var(--s2) var(--s3); }
     .stat .value { font-size: 22px; }
+
+    /* Everything that is tapped is at least 44px high. 16px text stops iPhones from zooming into form fields. */
+    .btn, td .btn, .btn-google, input:not([type=radio], [type=checkbox], [type=hidden]), select { min-height: 44px; }
+    input, select, textarea { font-size: 16px !important; }
+    .brand, nav.main a, .user a, .link-button, .footer-links a, .auth-footer a, label.check
+        { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+    td a:not(.btn), p > a:only-child { display: inline-block; min-width: 44px; padding: 11px 0; }
+    .alert a { padding: 12px 0; }      /* a link inside a sentence: larger to tap, but the text does not move */
+    .footer-links { gap: 0 var(--s4); }
 
     /* Tables marked "stack" (queue, payments) show each row as a block of labelled lines, so the action
        buttons are visible without scrolling sideways. Labels come from data-label. */

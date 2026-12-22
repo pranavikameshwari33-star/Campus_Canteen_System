@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
 @Component("site")
 public class SiteInfo {
 
-    private static final String DEFAULT_NAME = "Campus Canteen";
+    private static final String DEFAULT_NAME = "GNITS Canteen";
+    /** Longer names are cut off under the icon on a phone's home screen. */
+    private static final int MAX_SHORT_NAME = 13;
     /** Change this (or set APP_POLICY_DATE) whenever the text of /privacy or /terms changes. */
     private static final String DEFAULT_POLICY_DATE = "2026-12-22";
 
@@ -41,6 +43,9 @@ public class SiteInfo {
     }
 
     public String getName() { return name; }
+
+    /** The name under the app's icon: the full name if it fits, otherwise "Canteen". */
+    public String getShortName() { return getName().length() <= MAX_SHORT_NAME ? getName() : "Canteen"; }
 
     public String getOperator() { return operator; }
 

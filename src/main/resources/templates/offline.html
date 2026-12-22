@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Shown by sw.js when a page cannot be opened because there is no connection. It is stored on the phone, so it must
+     never contain anything personal, and it may only use files listed in OFFLINE_FILES in sw.js. -->
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#396000">
+    <title th:text="|You're offline - ${@site.name}|">You're offline</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="site"><div class="container topbar"><a class="brand" href="/"><img class="logo" src="/images/gnitslogo.png" alt="" width="44" height="44">
+    <span th:text="${@site.name}">GNITS Canteen</span></a></div></header>
+<main class="container error-page">
+    <h1>You're offline</h1>
+    <p>Check your connection and try again.</p>
+    <p class="muted">Orders you have already placed are safe: the canteen has them.</p>
+    <button type="button" class="btn" id="retry">Retry</button>
+</main>
+<script>
+    // This page appears in place of the page that failed, so loading the same address again is the retry.
+    function retry() {
+        if (location.pathname === '/offline.html') {
+            location.href = '/';
+        } else {
+            location.reload();
+        }
+    }
+    document.getElementById('retry').addEventListener('click', retry);
+    window.addEventListener('online', retry);
+</script>
+</body>
+</html>

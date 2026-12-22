@@ -112,8 +112,8 @@ class PublicPagesTest extends IntegrationTestBase {
     @Test
     void emptySettingsUseTheDefaultsAndAWrongDateStopsTheStartup() {
         SiteInfo defaults = new SiteInfo("", " ", "", "");
-        assertEquals("Campus Canteen", defaults.getName());
-        assertEquals("Campus Canteen", defaults.getOperator());
+        assertEquals("GNITS Canteen", defaults.getName());
+        assertEquals("GNITS Canteen", defaults.getOperator());
         assertEquals("", defaults.getContactEmail());
         assertEquals("5 January 2027", new SiteInfo("", "", "", " 2027-01-05 ").getPolicyDate());
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> new SiteInfo("", "", "", "22/12/2026"));

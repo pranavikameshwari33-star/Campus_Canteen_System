@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow">
   <div class="auth-card">
-    <p class="auth-brand">Campus Canteen · Staff</p>
+    <p class="auth-brand" th:text="${@site.name} + ' · Staff'">GNITS Canteen · Staff</p>
     <h1>Canteen administrator login</h1>
     <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}">Success</div>
     <div class="alert alert-error" role="alert" th:if="${param.error}">Incorrect administrator ID or password, or the account has been disabled by the canteen.</div>

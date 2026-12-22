@@ -26,6 +26,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  *
  * Checks that a too-large image produces the friendly "too large" message instead of a
  * "403 Forbidden" error (requirement: oversized files must not look like an authorization error).
+ * Also checks the content types of the static files, which the real server decides too.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.mongodb.database=campus_canteen_test",
@@ -64,6 +65,21 @@ class RealServerUploadTest extends IntegrationTestBase {
     @Test
     void imageAboveApplicationLimitShowsSizeMessage() throws Exception {
         assertUploadShowsTooLarge(6 * 1024 * 1024);    // above the 5 MB application limit
+    }
+
+    @Test
+    void staticFilesHaveTheCorrectContentTypeWithoutLoggingIn() throws Exception {
+        http = HttpClient.newHttpClient();      // no cookies
+        String[][] files = {
+                {"/manifest.webmanifest", "application/manifest+json"}, {"/sw.js", "text/javascript"},
+                {"/offline.html", "text/html"}, {"/css/style.css", "text/css"}, {"/js/install.js", "text/javascript"},
+                {"/images/icons/logo-192.png", "image/png"}, {"/images/food/idli.jpg", "image/jpeg"}};
+        for (String[] file : files) {
+            HttpResponse<String> response = get(file[0]);
+            assertEquals(200, response.statusCode(), file[0]);
+            String type = response.headers().firstValue("Content-Type").orElse("");
+            assertTrue(type.startsWith(file[1]), file[0] + " is sent as " + type);
+        }
     }
 
     @Test

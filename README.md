@@ -53,8 +53,8 @@ Optional settings (environment variables; you do not need any of them):
 | `VAPID_PUBLIC_KEY` | (empty: notifications off) | Switches on order notifications on the customer's phone |
 | `VAPID_PRIVATE_KEY` | (empty) | Secret half of the pair; required when `VAPID_PUBLIC_KEY` is set |
 | `VAPID_SUBJECT` | (empty) | Contact address such as `mailto:canteen@mycollege.edu.in`; required when `VAPID_PUBLIC_KEY` is set |
-| `APP_NAME` | `Campus Canteen` | Name in the header, page titles, home page, privacy policy and terms |
-| `APP_OPERATOR` | `Campus Canteen` | Who runs the website, named in the privacy policy and terms |
+| `APP_NAME` | `GNITS Canteen` | Name on every page, in notifications and of the installed app |
+| `APP_OPERATOR` | `GNITS Canteen` | Who runs the website, named in the privacy policy and terms |
 | `APP_CONTACT_EMAIL` | (empty: "ask at the canteen counter") | Contact address in the privacy policy and terms; everyone can see it |
 | `APP_POLICY_DATE` | the date of the current text | "Effective from" date on both pages, written like `2026-12-22` |
 
@@ -84,6 +84,19 @@ or the keys do not belong together, the application refuses to start and says wh
 - Customers are told when an order is being prepared, ready, cancelled or rejected. The message has only the token number.
 - It uses the encryption built into Java (RFC 8291 and 8292) and the browsers' own free push services: no extra library,
   account or payment.
+
+### Installable app
+
+Phones and computers can install the website like an app: **Install app** in the footer or on the customer's home page
+(Chrome, Edge), or **Share > Add to Home Screen** on an iPhone. It only works on `https://` addresses and on `localhost`.
+
+- `web/AppController.java` creates `/manifest.webmanifest` (name, colours, icons) and `/offline.html`, both with `APP_NAME`.
+- `static/sw.js` shows the offline page when there is no connection. It stores only the files in `OFFLINE_FILES`, never
+  pages, orders or screenshots, because devices are shared. When the offline page, the app name, the logo or that list
+  changes, increase the number in `CACHE_NAME`, otherwise phones keep the old offline page.
+- The logo is `static/images/gnitslogo.png`; `static/images/icons` has it in the sizes phones need.
+  `branding/google-logo-120.png` is for Google's Branding page.
+- `static/js/install.js` shows the install button and hides it inside the installed app.
 
 ### Sign in with Google (college accounts only)
 
@@ -336,7 +349,8 @@ items not on the new menu are removed, the customer is told which ones and why, 
 | `push/OrderNotifier.java` | Notifies the customer after a status change, in the background |
 | `push/HttpPushSender.java`, `push/WebPushCrypto.java` | Encrypt, sign and send a notification |
 | `push/PushSubscriptionService.java`, `web/PushController.java` | Which browsers want notifications |
-| `static/js/order.js`, `static/sw.js`, `static/manifest.webmanifest` | Live order page, showing notifications, home-screen app |
+| `static/js/order.js` | Live order page and notification button |
+| `static/sw.js`, `static/js/install.js`, `web/AppController.java`, `templates/offline.html` | Installable app: notifications, offline page, install button |
 | `tools/VapidKeyGenerator.java` | Creates the notification keys (run once, by hand) |
 | `service/ReportService.java` | Daily report |
 | `service/FileStorageService.java` | Safe image upload (type check, 5 MB limit, random names) |

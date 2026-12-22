@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.campuscanteen.config.PushProperties;
+import com.campuscanteen.config.SiteInfo;
 import com.campuscanteen.model.Order;
 import com.campuscanteen.model.OrderStatus;
 import com.campuscanteen.model.PushSubscription;
@@ -35,17 +36,19 @@ public class OrderNotifier {
     private final OrderRepository orders;
     private final PushSubscriptionRepository subscriptions;
     private final PushSender sender;
+    private final SiteInfo site;
     private final JsonMapper json;
     /** At most 4 sends at a time and 1000 waiting. */
     private final ThreadPoolExecutor background = new ThreadPoolExecutor(4, 4, 30, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(1000), Thread.ofPlatform().name("push-", 1).daemon().factory());
 
     public OrderNotifier(PushProperties settings, OrderRepository orders, PushSubscriptionRepository subscriptions,
-                         PushSender sender, JsonMapper json) {
+                         PushSender sender, SiteInfo site, JsonMapper json) {
         this.settings = settings;
         this.orders = orders;
         this.subscriptions = subscriptions;
         this.sender = sender;
+        this.site = site;
         this.json = json;
         background.allowCoreThreadTimeOut(true);
     }
@@ -96,7 +99,7 @@ public class OrderNotifier {
     /** What static/sw.js shows. Deliberately minimal: token and status only, no names, food or prices. */
     private byte[] message(Order order) {
         Map<String, String> message = new LinkedHashMap<>();
-        message.put("title", "Campus Canteen");
+        message.put("title", site.getName());
         message.put("body", textFor(order.getOrderStatus(), order.getTokenDisplay()));
         message.put("url", "/orders/" + order.getId());
         message.put("tag", "order-" + order.getId());

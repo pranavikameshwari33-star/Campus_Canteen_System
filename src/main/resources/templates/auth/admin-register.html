@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow">
   <div class="auth-card">
-    <p class="auth-brand">Campus Canteen · Staff</p>
+    <p class="auth-brand" th:text="${@site.name} + ' · Staff'">GNITS Canteen · Staff</p>
     <h1>Canteen administrator registration</h1>
     <div th:replace="~{fragments/layout :: messages}"></div>
 

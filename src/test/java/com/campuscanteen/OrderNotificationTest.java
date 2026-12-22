@@ -307,7 +307,7 @@ class OrderNotificationTest extends IntegrationTestBase {
                 .andExpect(content().contentTypeCompatibleWith("text/javascript"));
         mvc.perform(get("/manifest.webmanifest")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.display").value("standalone"));
-        for (String icon : List.of("icon-180.png", "icon-192.png", "icon-512.png", "badge-96.png")) {
+        for (String icon : List.of("logo-192.png", "apple-touch-icon.png", "favicon.png", "badge-96.png")) {
             mvc.perform(get("/images/icons/" + icon)).andExpect(status().isOk());
         }
     }

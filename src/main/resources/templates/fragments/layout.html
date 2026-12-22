@@ -4,18 +4,25 @@
 
 <head th:fragment="head(title)">
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title th:text="${title} + ' - ' + ${@site.name}">Campus Canteen</title>
-    <!-- Lets phones add the site to the home screen (on iPhone that is required for notifications). -->
+    <!-- Installable app: the manifest is for Android and computers, the "apple" lines are for iPhones. -->
     <link rel="manifest" th:href="@{/manifest.webmanifest}">
-    <link rel="apple-touch-icon" th:href="@{/images/icons/icon-180.png}">
+    <link rel="icon" type="image/png" sizes="48x48" th:href="@{/images/icons/favicon.png}">
+    <link rel="apple-touch-icon" th:href="@{/images/icons/apple-touch-icon.png}">
     <meta name="theme-color" content="#396000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" th:content="${@site.shortName}">
+    <!-- The page reaches under the iPhone's clock; body::before in style.css keeps that strip green. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Playfair Display: headings, brand, token number. Open Sans: everything else (body, forms, tables, prices). -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script th:src="@{/js/app.js}" defer></script>
+    <script th:src="@{/js/install.js}" defer></script>
 </head>
 
 <body>
@@ -23,7 +30,8 @@
 <header th:fragment="header" class="site">
     <div class="container topbar"
          th:with="path=${currentPath != null ? currentPath : ''}, admin=${currentUser != null and currentUser.admin}">
-        <a class="brand" th:href="@{/}" th:text="${@site.name}">Campus Canteen</a>
+        <a class="brand" th:href="@{/}"><img class="logo" th:src="@{/images/gnitslogo.png}" alt="" width="44" height="44">
+            <span th:text="${@site.name}">GNITS Canteen</span></a>
 
         <nav class="main" th:if="${currentUser != null and !admin}" aria-label="Main">
             <a th:href="@{/home}" th:classappend="${path == '/home'} ? 'active'">Home</a>
@@ -70,6 +78,12 @@
 <span th:fragment="contact" th:with="contactEmail=${@site.contactEmail}"><th:block th:if="${!contactEmail.isEmpty()}">write to
     <a th:href="'mailto:' + ${contactEmail}" th:text="${contactEmail}">email</a> or </th:block>ask at the canteen counter</span>
 
+<!-- iPhones have no install window, so these are the steps. The picture is a plain "share" arrow. -->
+<span th:fragment="appleSteps">Tap <strong>Share</strong>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>,
+    then <strong>Add to Home Screen</strong>.</span>
+
 <footer th:fragment="footer" class="site">
     <div class="container footer-row">
         <span th:text="${@site.name} + ' pre-ordering and token system'">Campus Canteen pre-ordering and token system</span>
@@ -77,7 +91,9 @@
             <a th:href="@{/privacy}">Privacy policy</a>
             <a th:href="@{/terms}">Terms of use</a>
             <a th:href="@{/images/food/credits.html}">Food photo credits</a>
+            <button type="button" class="link-button" data-install hidden>Install app</button>
         </nav>
+        <p id="install-help" class="install-apple" role="status" hidden th:insert="~{fragments/layout :: appleSteps}"></p>
     </div>
 </footer>
 
