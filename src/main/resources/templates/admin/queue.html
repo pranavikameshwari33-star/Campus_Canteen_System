@@ -33,7 +33,7 @@
             <tr th:each="o, st : ${queue}" th:with="s=${o.orderStatus.name()}, p=${o.paymentStatus.name()}, amount=${@fmt.money(o.totalAmount)},
                     qrOpen=${p == 'QR_PAYMENT_PENDING' or p == 'QR_PROOF_SUBMITTED' or p == 'PENDING'}">
                 <td data-label="#" th:text="${st.count}">1</td>
-                <td data-label="Token"><strong class="token" style="font-size: 20px" th:text="${o.tokenDisplay}">001</strong></td>
+                <td data-label="Token"><strong class="token-chip" th:text="${o.tokenDisplay}">001</strong></td>
                 <td data-label="Customer">
                     <span th:text="${o.customerName}">Name</span>
                     <div class="small muted" th:text="${o.collegeId}">ID</div>

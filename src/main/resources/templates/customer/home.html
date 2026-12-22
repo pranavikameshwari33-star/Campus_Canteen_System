@@ -38,7 +38,7 @@
             <thead><tr><th>Token</th><th>Order</th><th>Status</th><th class="num">Total</th><th></th></tr></thead>
             <tbody>
             <tr th:each="o : ${activeOrders}">
-                <td><strong th:text="${o.tokenDisplay ?: '-'}">007</strong></td>
+                <td><strong class="token-chip" th:text="${o.tokenDisplay ?: '-'}">007</strong></td>
                 <td>
                     <span th:text="${o.orderNumber}">261013-ABCDE</span>
                     <div class="small muted" th:text="${o.mealSessionName} + ', ' + ${@fmt.dateTime(o.createdAt)}"></div>

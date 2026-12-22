@@ -7,15 +7,29 @@
     <h1>Accounts</h1>
     <div th:replace="~{fragments/layout :: messages}"></div>
 
+    <div class="alert alert-success" role="status" th:if="${temporaryPassword}">
+        Temporary password for <span th:text="${temporaryPassword.name} + ' (' + ${temporaryPassword.collegeId} + ')'">Name (ID)</span>:
+        <strong class="invite-code" th:text="${temporaryPassword.password}">Ab3dEf7hJk9m</strong><br>
+        Give it to the person now: it will not be shown again. They must choose their own password when they log in.
+    </div>
+
     <h2>Canteen administrators</h2>
+    <p class="muted">Before you reset anyone's password, check their college ID card in person.</p>
     <div class="table-wrap narrow">
         <table>
-            <thead><tr><th>Administrator ID</th><th>Name</th><th>Since</th></tr></thead>
+            <thead><tr><th>Administrator ID</th><th>Name</th><th>Since</th><th>Password</th></tr></thead>
             <tbody>
             <tr th:each="a : ${admins}">
                 <td th:text="${a.collegeId}">CANTEENADMIN01</td>
                 <td th:text="${a.name}">Name</td>
                 <td th:text="${@fmt.dateTime(a.createdAt)}">date</td>
+                <td>
+                    <a th:if="${a.id == currentUser.id}" th:href="@{/account/password}">Change your password</a>
+                    <form th:unless="${a.id == currentUser.id}" th:action="@{/admin/accounts/{id}/reset-password(id=${a.id})}" method="post"
+                          th:attr="data-confirm='Reset the password of administrator ' + ${a.collegeId} + '? Their current password stops working.'">
+                        <button type="submit" class="link-button">Reset password</button>
+                    </form>
+                </td>
             </tr>
             </tbody>
         </table>
@@ -27,7 +41,7 @@
         It works once and expires on <span th:text="${@fmt.dateTime(newInvite.expiresAt)}">date</span>.
         Copy it now: it will not be shown again.
     </div>
-    <form th:action="@{/admin/accounts/invite}" method="post" style="margin-bottom: 12px">
+    <form th:action="@{/admin/accounts/invite}" method="post" class="mb-3">
         <button type="submit" class="btn btn-secondary">Create invitation code for a new administrator</button>
     </form>
     <div class="table-wrap" th:unless="${invites.isEmpty()}">
@@ -76,7 +90,12 @@
                     <span class="status" th:if="${u.active}">Active</span>
                     <span class="status status-inactive" th:unless="${u.active}">Disabled</span>
                 </td>
-                <td>
+                <td class="row-actions">
+                    <form th:action="@{/admin/accounts/{id}/reset-password(id=${u.id})}" method="post"
+                          th:attr="data-confirm='Reset the password of ' + ${u.collegeId} + '? Check their college ID card first.'">
+                        <input type="hidden" name="q" th:value="${q}">
+                        <button type="submit" class="link-button">Reset password</button>
+                    </form>
                     <form th:action="@{/admin/accounts/{id}/active(id=${u.id})}" method="post"
                           th:attr="data-confirm=${u.active} ? 'Disable account ' + ${u.collegeId} + '?' : null">
                         <input type="hidden" name="active" th:value="${!u.active}">

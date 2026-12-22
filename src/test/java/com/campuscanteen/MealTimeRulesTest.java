@@ -76,15 +76,14 @@ class MealTimeRulesTest extends IntegrationTestBase {
         return open == null ? "none" : open.getName();
     }
 
-    /** Publishes today's menu for a session: item name -> price, each with the given quantity. */
-    private DailyMenu publish(MealSession session, Map<String, String> prices, int quantity) {
+    /** Publishes today's menu for a session: item name -> price. */
+    private DailyMenu publish(MealSession session, Map<String, String> prices) {
         DailyMenuForm form = dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), session.getId());
         for (DailyMenuForm.Row row : form.getRows()) {
             String name = menuItemService.get(row.getMenuItemId()).getName();
             if (prices.containsKey(name)) {
                 row.setIncluded(true);
                 row.setPrice(new BigDecimal(prices.get(name)));
-                row.setQuantity(quantity);
             }
         }
         return dailyMenuService.save(canteen.getId(), form, "ADMIN1", SaveAction.PUBLISH);
@@ -188,7 +187,6 @@ class MealTimeRulesTest extends IntegrationTestBase {
         noodles.setMenuItemId(item("Veg Noodles").getId());
         noodles.setIncluded(true);
         noodles.setPrice(new BigDecimal("60"));
-        noodles.setQuantity(10);
         form.getRows().add(noodles);
         BusinessException error = assertThrows(BusinessException.class,
                 () -> dailyMenuService.save(canteen.getId(), form, "ADMIN1", SaveAction.PUBLISH));
@@ -200,13 +198,12 @@ class MealTimeRulesTest extends IntegrationTestBase {
         assertThrows(BusinessException.class, () -> mealSessionService.save(canteen.getId(), sessionForm));
 
         // ... and even a Chinese item written straight into the database is never shown or sold.
-        DailyMenu menu = publish(breakfast, Map.of("Idly", "30"), 10);
+        DailyMenu menu = publish(breakfast, Map.of("Idly", "30"));
         DailyMenuItem sneaked = new DailyMenuItem();
         sneaked.setMenuItemId(item("Veg Noodles").getId());
         sneaked.setName("Veg Noodles");
         sneaked.setCategory(MenuItem.CHINESE);
         sneaked.setPriceForThatDay(new BigDecimal("60.00"));
-        sneaked.setAvailableQuantity(10);
         mongo.updateFirst(new Query(Criteria.where("id").is(menu.getId())), new Update().push("items", sneaked), DailyMenu.class);
         clock.setTime(LocalTime.of(9, 0));
         DailyMenu shown = currentMenuService.current().menu();
@@ -217,8 +214,8 @@ class MealTimeRulesTest extends IntegrationTestBase {
     void chineseCanBeOrderedAtLunchAndSnacks() {
         User student = customer(Role.STUDENT, "21CS501");
         User faculty = customer(Role.FACULTY, "FAC-501");
-        DailyMenu lunch = publish(session("Lunch"), Map.of("Meals", "80", "Veg Noodles", "60"), 10);
-        DailyMenu snacks = publish(session("Snacks"), Map.of("Mirchi Bajji", "20", "Veg Noodles", "65"), 10);
+        DailyMenu lunch = publish(session("Lunch"), Map.of("Meals", "80", "Veg Noodles", "60"));
+        DailyMenu snacks = publish(session("Snacks"), Map.of("Mirchi Bajji", "20", "Veg Noodles", "65"));
 
         clock.setTime(LocalTime.of(12, 30));
         Order lunchOrder = order(student, cartFor(lunch, Map.of("Meals", 1, "Veg Noodles", 1)));
@@ -233,8 +230,8 @@ class MealTimeRulesTest extends IntegrationTestBase {
     @Test
     void customerMenuPageFollowsTheClock() throws Exception {
         CanteenUserDetails student = new CanteenUserDetails(customer(Role.STUDENT, "21CS502"));
-        publish(session("Breakfast"), Map.of("Masala Dosa", "40"), 10);
-        publish(session("Lunch"), Map.of("Meals", "80", "Veg Noodles", "60"), 10);
+        publish(session("Breakfast"), Map.of("Masala Dosa", "40"));
+        publish(session("Lunch"), Map.of("Meals", "80", "Veg Noodles", "60"));
 
         clock.setTime(LocalTime.of(9, 0));
         mvc.perform(get("/menu").with(user(student))).andExpect(status().isOk())
@@ -252,31 +249,29 @@ class MealTimeRulesTest extends IntegrationTestBase {
                 .andExpect(content().string(Matchers.containsString("has not been published yet")));
     }
 
-    // ---------- Drafts, prices, stock ----------
+    // ---------- Drafts, prices, availability ----------
 
     @Test
-    void missingOrInvalidPricesQuantitiesAndUnconfirmedNamesBlockPublishing() {
+    void missingOrInvalidPricesAndUnconfirmedNamesBlockPublishing() {
         MealSession lunch = session("Lunch");
-        assertThrows(BusinessException.class, () -> publishWithRow(lunch, "Meals", null, 10), "draft without price");
-        assertThrows(BusinessException.class, () -> publishWithRow(lunch, "Meals", "0", 10), "zero price");
-        assertThrows(BusinessException.class, () -> publishWithRow(lunch, "Meals", "-5", 10), "negative price");
-        assertThrows(BusinessException.class, () -> publishWithRow(lunch, "Meals", "80", null), "missing quantity");
+        assertThrows(BusinessException.class, () -> publishWithRow(lunch, "Meals", null), "draft without price");
+        assertThrows(BusinessException.class, () -> publishWithRow(lunch, "Meals", "0"), "zero price");
+        assertThrows(BusinessException.class, () -> publishWithRow(lunch, "Meals", "-5"), "negative price");
         BusinessException unconfirmed = assertThrows(BusinessException.class,
-                () -> publishWithRow(session("Snacks"), "Punugulu", "25", 10));
+                () -> publishWithRow(session("Snacks"), "Punugulu", "25"));
         assertTrue(unconfirmed.getMessage().contains("needs to be confirmed"), unconfirmed.getMessage());
         assertTrue(dailyMenuService.find(canteen.getId(), dailyMenuService.today(), lunch.getId()).isEmpty());
 
-        publishWithRow(lunch, "Meals", "80", 10);   // valid
+        publishWithRow(lunch, "Meals", "80");   // valid
         assertTrue(dailyMenuService.findPublishedMenu(canteen.getId(), lunch).isPresent());
     }
 
-    private DailyMenu publishWithRow(MealSession session, String name, String price, Integer quantity) {
+    private DailyMenu publishWithRow(MealSession session, String name, String price) {
         DailyMenuForm form = dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), session.getId());
         for (DailyMenuForm.Row row : form.getRows()) {
             if (row.getMenuItemId().equals(item(name).getId())) {
                 row.setIncluded(true);
                 row.setPrice(price == null ? null : new BigDecimal(price));
-                row.setQuantity(quantity);
             }
         }
         return dailyMenuService.save(canteen.getId(), form, "ADMIN1", SaveAction.PUBLISH);
@@ -286,7 +281,7 @@ class MealTimeRulesTest extends IntegrationTestBase {
     void unpublishedAndSoldOutItemsCannotBeOrdered() {
         User student = customer(Role.STUDENT, "21CS503");
         MealSession lunch = session("Lunch");
-        DailyMenu menu = publish(lunch, Map.of("Meals", "80", "Jeera Rice", "50"), 1);
+        DailyMenu menu = publish(lunch, Map.of("Meals", "80", "Jeera Rice", "50"));
         Cart cart = cartFor(menu, Map.of("Meals", 1));
 
         // Unpublished: no ordering.
@@ -295,11 +290,15 @@ class MealTimeRulesTest extends IntegrationTestBase {
         BusinessException closed = assertThrows(BusinessException.class, () -> order(student, cart));
         assertEquals("The menu for this meal session has not been published yet.", closed.getMessage());
 
-        // Published again, then the only portion of Meals is sold: the next customer cannot buy it.
-        publish(lunch, Map.of("Meals", "80", "Jeera Rice", "50"), 1);
-        order(student, cartFor(menu, Map.of("Meals", 1)));
-        User other = customer(Role.FACULTY, "FAC-503");
-        assertThrows(BusinessException.class, () -> order(other, cartFor(menu, Map.of("Meals", 1))));
+        // Published again, then the administrator switches Meals off: it cannot be ordered, the rest can.
+        publish(lunch, Map.of("Meals", "80", "Jeera Rice", "50"));
+        DailyMenuForm form = dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), lunch.getId());
+        form.getRows().stream().filter(row -> row.getMenuItemId().equals(item("Meals").getId()))
+                .forEach(row -> row.setAvailable(false));
+        dailyMenuService.save(canteen.getId(), form, "ADMIN1", SaveAction.PUBLISH);
+        BusinessException soldOut = assertThrows(BusinessException.class, () -> order(student, cartFor(menu, Map.of("Meals", 1))));
+        assertEquals("Meals is sold out. Please remove it.", soldOut.getMessage());
+        assertEquals(1, order(student, cartFor(menu, Map.of("Jeera Rice", 1))).getItems().size());
     }
 
     // ---------- Session change with a filled cart ----------
@@ -307,8 +306,8 @@ class MealTimeRulesTest extends IntegrationTestBase {
     @Test
     void cartIsCheckedAgainWhenLunchChangesToSnacks() {
         User student = customer(Role.STUDENT, "21CS504");
-        DailyMenu lunch = publish(session("Lunch"), Map.of("Meals", "80", "Veg Noodles", "60"), 10);
-        publish(session("Snacks"), Map.of("Mirchi Bajji", "20", "Veg Noodles", "65"), 10);
+        DailyMenu lunch = publish(session("Lunch"), Map.of("Meals", "80", "Veg Noodles", "60"));
+        publish(session("Snacks"), Map.of("Mirchi Bajji", "20", "Veg Noodles", "65"));
 
         clock.setTime(LocalTime.of(14, 50));
         Cart cart = cartFor(lunch, Map.of("Meals", 1, "Veg Noodles", 2));
@@ -318,9 +317,6 @@ class MealTimeRulesTest extends IntegrationTestBase {
         assertTrue(changed.getMessage().contains("The Lunch session has ended and the Snacks menu is now open"), changed.getMessage());
         assertTrue(changed.getMessage().contains("removed from your cart: Meals"), changed.getMessage());
         assertEquals(Map.of(item("Veg Noodles").getId(), 2), cart.getQuantities());
-        assertEquals(10, lunch.findItem(item("Veg Noodles").getId()).orElseThrow().getAvailableQuantity());
-        assertEquals(10, dailyMenuService.get(lunch.getId()).findItem(item("Veg Noodles").getId()).orElseThrow()
-                .getAvailableQuantity(), "no lunch stock was taken");
 
         // After reviewing, the customer orders: the snacks price (65) is used, calculated on the server.
         Order order = order(student, cart);

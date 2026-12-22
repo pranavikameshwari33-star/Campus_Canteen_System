@@ -3,7 +3,8 @@
 <head th:replace="~{fragments/layout :: head('Something went wrong')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
+<main class="container error-page">
+    <p class="error-code">Error 500</p>
     <h1>Something went wrong</h1>
     <p>The request could not be completed. Please try again in a moment. If the problem continues, contact the canteen.</p>
     <p><a th:href="@{/}">Go to the start page</a></p>

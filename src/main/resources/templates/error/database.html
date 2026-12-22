@@ -3,7 +3,8 @@
 <head th:replace="~{fragments/layout :: head('Database unavailable')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
+<main class="container error-page">
+    <p class="error-code">Error 503</p>
     <h1>Database unavailable</h1>
     <p>The canteen database cannot be reached right now, so this page could not be loaded and your last action
         may not have been saved.</p>

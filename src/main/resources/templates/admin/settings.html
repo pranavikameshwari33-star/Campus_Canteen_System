@@ -10,7 +10,7 @@
     <h2>Payment QR code</h2>
     <p class="muted">Customers scan this QR code at checkout to pay by UPI. Download your canteen's QR code
         from your UPI or bank merchant app and upload it here.</p>
-    <div th:if="${canteen.paymentQrConfigured}" style="margin-bottom: 12px">
+    <div th:if="${canteen.paymentQrConfigured}" class="mb-3">
         <img class="qr" th:src="@{/files/payment-qr}" alt="Current payment QR code">
     </div>
     <div th:unless="${canteen.paymentQrConfigured}" class="alert alert-error">
@@ -51,7 +51,7 @@
         </div>
         <button type="submit" class="btn">Save details</button>
     </form>
-    <p class="small muted" style="margin-top: 16px">Customers can only order between the opening and closing time, and only
+    <p class="small muted mt-4">Customers can only order between the opening and closing time, and only
         while a meal session is open. Meal times are set on the <a th:href="@{/admin/sessions}">Meal timings</a> page:
         if you change the opening or closing time here, also adjust the Breakfast start or Snacks end time there.</p>
 </main>

@@ -87,6 +87,11 @@ public class DatabaseInitializer implements ApplicationRunner {
         IndexOperations users = mongo.indexOps("users");
         users.createIndex(new Index().on("collegeId", Sort.Direction.ASC).unique().named("collegeId_unique"));
         users.createIndex(new Index().on("role", Sort.Direction.ASC).named("role"));
+        // Google sign-in: one account per Google email and per Google ID. Sparse, so the accounts without
+        // these fields (password logins, administrators) are simply left out of the index.
+        users.createIndex(new Index().on("email", Sort.Direction.ASC).unique().sparse().named("email_unique_sparse"));
+        users.createIndex(new Index().on("googleSubject", Sort.Direction.ASC).unique().sparse()
+                .named("googleSubject_unique_sparse"));
 
         mongo.indexOps("menuItems").createIndex(new Index()
                 .on("isActive", Sort.Direction.ASC).on("category", Sort.Direction.ASC).on("name", Sort.Direction.ASC)

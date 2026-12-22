@@ -4,6 +4,8 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow">
+  <div class="auth-card">
+    <p class="auth-brand">Campus Canteen · Staff</p>
     <h1>Canteen administrator registration</h1>
     <div th:replace="~{fragments/layout :: messages}"></div>
 
@@ -57,8 +59,9 @@
         <button type="submit" class="btn" data-loading="Creating account...">Create administrator account</button>
     </form>
 
-    <p class="small muted" style="margin-top: 20px">Already registered? <a th:href="@{/admin/login}">Administrator login</a>.
+    <p class="small muted auth-footer">Already registered? <a th:href="@{/admin/login}">Administrator login</a>.
         Students and faculty should use the <a th:href="@{/register}">normal registration</a>.</p>
+  </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

@@ -63,7 +63,9 @@ import com.campuscanteen.web.form.RegistrationForm;
         "spring.mongodb.database=campus_canteen_test",
         "app.upload-dir=target/test-uploads",
         "app.admin-setup.college-id=",
-        "app.admin-setup.invitation-code="
+        "app.admin-setup.invitation-code=",
+        // Google sign-in is off in tests unless a test class switches it on (see GoogleSignInTest).
+        "app.google.client-id="
 })
 @AutoConfigureMockMvc
 @Import(IntegrationTestBase.TestClockConfig.class)
@@ -159,16 +161,15 @@ abstract class IntegrationTestBase {
         return mealSessionService.save(canteen.getId(), form);
     }
 
-    /** Publishes today's lunch menu with the given items and quantities (item -> quantity). */
-    protected DailyMenu publishMenu(MealSession session, Map<MenuItem, Integer> stock) {
+    /** Publishes the session's menu for today with the given items, each marked Available. */
+    protected DailyMenu publishMenu(MealSession session, MenuItem... items) {
         DailyMenuForm form = dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), session.getId());
         for (DailyMenuForm.Row row : form.getRows()) {
-            stock.forEach((item, quantity) -> {
+            for (MenuItem item : items) {
                 if (item.getId().equals(row.getMenuItemId())) {
                     row.setIncluded(true);
-                    row.setQuantity(quantity);
                 }
-            });
+            }
         }
         return dailyMenuService.save(canteen.getId(), form, "ADMIN1", SaveAction.PUBLISH);
     }

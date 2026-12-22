@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
-import java.util.Map;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
@@ -58,7 +57,7 @@ class WebPagesTest extends IntegrationTestBase {
     void fullOrderJourneyThroughTheWebsite() throws Exception {
         MenuItem dosa = menuItem("Masala Dosa", "45");
         MealSession lunch = lunch();
-        DailyMenu menu = publishMenu(lunch, Map.of(dosa, 10));
+        DailyMenu menu = publishMenu(lunch, dosa);
         CanteenUserDetails student = new CanteenUserDetails(customer(Role.STUDENT, "21CS777"));
         CanteenUserDetails admin = new CanteenUserDetails(admin("ADMIN1"));
         MockHttpSession session = new MockHttpSession();
@@ -167,7 +166,7 @@ class WebPagesTest extends IntegrationTestBase {
     @Test
     void cashOrderThroughTheWebsite() throws Exception {
         MenuItem meals = menuItem("Veg Meals", "70");
-        publishMenu(lunch(), Map.of(meals, 10));
+        publishMenu(lunch(), meals);
         CanteenUserDetails faculty = new CanteenUserDetails(customer(Role.FACULTY, "FAC-777"));
         CanteenUserDetails admin = new CanteenUserDetails(admin("ADMIN3"));
         MockHttpSession session = new MockHttpSession();
@@ -218,7 +217,7 @@ class WebPagesTest extends IntegrationTestBase {
     @Test
     void checkoutWithoutChoosingAPaymentMethodPlacesNoOrder() throws Exception {
         MenuItem tea = menuItem("Tea", "10");
-        publishMenu(lunch(), Map.of(tea, 10));
+        publishMenu(lunch(), tea);
         CanteenUserDetails student = new CanteenUserDetails(customer(Role.STUDENT, "21CS779"));
         MockHttpSession session = new MockHttpSession();
         mvc.perform(post("/cart/add").with(user(student)).with(csrf()).session(session)
@@ -277,5 +276,32 @@ class WebPagesTest extends IntegrationTestBase {
         mvc.perform(get("/menu").with(user(student)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("Ordering is closed right now")));
+    }
+
+    @Test
+    void menuPagesShowNoStockAndLimitTheQuantityToTwenty() throws Exception {
+        MenuItem dosa = menuItem("Masala Dosa", "45");
+        publishMenu(lunch(), dosa);
+        CanteenUserDetails student = new CanteenUserDetails(customer(Role.STUDENT, "21CS790"));
+        CanteenUserDetails admin = new CanteenUserDetails(admin("ADMIN1"));
+        MockHttpSession session = new MockHttpSession();
+
+        mvc.perform(get("/menu").with(user(student)).session(session)).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("max=\"20\"")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString(" left<"))));
+        String sessionId = mealSessionService.listForCanteen(canteen.getId()).get(0).getId();
+        mvc.perform(get("/admin/daily-menu").param("sessionId", sessionId).with(user(admin))).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("Price of Masala Dosa")))
+                .andExpect(content().string(Matchers.containsString("Masala Dosa available")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("Quantity left"))));
+        mvc.perform(get("/admin").with(user(admin))).andExpect(status().isOk());
+
+        // Asking for more than 20 puts 20 in the cart and explains the limit.
+        mvc.perform(post("/cart/add").with(user(student)).with(csrf()).session(session)
+                .param("menuItemId", dosa.getId()).param("quantity", "25")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/cart").with(user(student)).session(session)).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("max=\"20\"")))
+                .andExpect(content().string(Matchers.containsString("value=\"20\"")))
+                .andExpect(content().string(Matchers.containsString("₹900.00")));
     }
 }

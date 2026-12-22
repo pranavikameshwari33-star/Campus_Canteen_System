@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.Map;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
@@ -38,7 +37,7 @@ class MenuPhotosWebTest extends IntegrationTestBase {
         MenuItem dosa = menuItem("Masala Dosa", "45");
         MenuItem other = menuItem("Lemon Rice Special", "40");
         MealSession lunch = lunch();
-        publishMenu(lunch, Map.of(dosa, 5, other, 5));
+        publishMenu(lunch, dosa, other);
         CanteenUserDetails student = new CanteenUserDetails(customer(Role.STUDENT, "21CS501"));
 
         String page = mvc.perform(get("/menu").with(user(student)))

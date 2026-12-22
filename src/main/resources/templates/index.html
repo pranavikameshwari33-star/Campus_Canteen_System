@@ -4,14 +4,41 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container">
-    <h1 th:text="${current.canteen.name} + ' - pre-order your meal'">College Canteen - pre-order your meal</h1>
-    <p>Order and pay before the break, then collect your food with a token instead of waiting in the queue.
-        Open to students and faculty.</p>
+    <section class="welcome">
+        <div>
+            <h1 th:text="${current.canteen.name} + ' - pre-order your meal'">College Canteen - pre-order your meal</h1>
+            <p class="lead">Order and pay before the break, then collect your food with a token instead of waiting in the queue.
+                Open to students and faculty.</p>
 
-    <div class="actions" style="margin-bottom: 24px">
-        <a class="btn" th:href="@{/login}">Log in</a>
-        <a class="btn btn-secondary" th:href="@{/register}">Register</a>
-    </div>
+            <div class="actions">
+                <a class="btn" th:href="@{/login}">Log in</a>
+                <a class="btn btn-secondary" th:href="@{/register}">Register</a>
+            </div>
+        </div>
+
+        <aside class="hours-board">
+            <h2>Ordering hours</h2>
+            <div th:if="${current.sessions.isEmpty()}" class="alert alert-info">Meal timings have not been set up yet.</div>
+            <div class="table-wrap" th:unless="${current.sessions.isEmpty()}">
+                <table>
+                    <thead><tr><th>Meal</th><th>Ordering open</th></tr></thead>
+                    <tbody>
+                    <tr th:each="s : ${current.sessions}">
+                        <td th:text="${s.name}">Lunch</td>
+                        <td th:text="${s.timeRange}">12:00 - 14:30</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </aside>
+    </section>
+
+    <ul class="photo-strip">
+        <li><figure><img th:src="@{/images/food/masala-dosa.jpg}" alt="Masala dosa" loading="lazy"><figcaption>Masala Dosa</figcaption></figure></li>
+        <li><figure><img th:src="@{/images/food/meals.jpg}" alt="Meals" loading="lazy"><figcaption>Meals</figcaption></figure></li>
+        <li><figure><img th:src="@{/images/food/veg-biryani.jpg}" alt="Veg biryani" loading="lazy"><figcaption>Veg Biryani</figcaption></figure></li>
+        <li><figure><img th:src="@{/images/food/mirchi-bajji.jpg}" alt="Mirchi bajji" loading="lazy"><figcaption>Mirchi Bajji</figcaption></figure></li>
+    </ul>
 
     <h2>How it works</h2>
     <ol class="steps">
@@ -23,21 +50,7 @@
     </ol>
     <p class="muted">Orders are served strictly in the order they were placed. Students and faculty have equal priority.</p>
 
-    <h2>Ordering hours</h2>
-    <div th:if="${current.sessions.isEmpty()}" class="alert alert-info">Meal timings have not been set up yet.</div>
-    <div class="table-wrap narrow" th:unless="${current.sessions.isEmpty()}">
-        <table>
-            <thead><tr><th>Meal</th><th>Ordering open</th></tr></thead>
-            <tbody>
-            <tr th:each="s : ${current.sessions}">
-                <td th:text="${s.name}">Lunch</td>
-                <td th:text="${s.timeRange}">12:00 - 14:30</td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <p class="small muted">Canteen staff: <a th:href="@{/admin/login}">administrator login</a></p>
+    <p class="small muted mt-5">Canteen staff: <a th:href="@{/admin/login}">administrator login</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

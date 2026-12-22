@@ -106,7 +106,7 @@ class AccountsAndSecurityTest extends IntegrationTestBase {
     @Test
     void customersCannotSeeOtherCustomersOrders() throws Exception {
         MenuItem dosa = menuItem("Dosa", "40");
-        DailyMenu menu = publishMenu(lunch(), Map.of(dosa, 10));
+        DailyMenu menu = publishMenu(lunch(), dosa);
         User owner = customer(Role.STUDENT, "21CS400");
         User other = customer(Role.FACULTY, "FAC-400");
         Order order = placeOrder(owner, menu, Map.of(dosa, 1), PaymentMethod.QR);
@@ -119,6 +119,16 @@ class AccountsAndSecurityTest extends IntegrationTestBase {
         CanteenUserDetails ownerUser = new CanteenUserDetails(owner);
         mvc.perform(get("/orders/" + order.getId()).with(user(ownerUser))).andExpect(status().isOk());
         mvc.perform(get("/files/payment-proof/" + order.getId()).with(user(ownerUser))).andExpect(status().isOk());
+    }
+
+    /** Without GOOGLE_CLIENT_ID, Google sign-in is completely off and the login page is as before. */
+    @Test
+    void googleSignInIsOffWhenNotConfigured() throws Exception {
+        mvc.perform(get("/login")).andExpect(status().isOk())
+                .andExpect(content().string(Matchers.not(Matchers.containsString("Sign in with Google"))))
+                .andExpect(content().string(Matchers.containsString("name=\"collegeId\"")));
+        mvc.perform(get("/oauth2/authorization/google")).andExpect(status().isNotFound());
+        mvc.perform(get("/register/complete")).andExpect(redirectedUrl("/login?google-failed"));
     }
 
     @Test
@@ -158,7 +168,7 @@ class AccountsAndSecurityTest extends IntegrationTestBase {
                 .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?error"));
         // ...and cannot place orders with a session it already had.
         MenuItem tea = menuItem("Tea", "10");
-        DailyMenu menu = publishMenu(lunch(), Map.of(tea, 5));
+        DailyMenu menu = publishMenu(lunch(), tea);
         assertThrows(BusinessException.class, () -> placeOrder(student, menu, Map.of(tea, 1)));
 
         mvc.perform(post("/admin/accounts/" + student.getId() + "/active").param("active", "true")

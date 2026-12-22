@@ -90,6 +90,7 @@ public class CustomerController {
         }
         model.addAttribute("cart", cart);
         model.addAttribute("cartCount", cart.getItemCount());
+        model.addAttribute("maxPerItem", CartView.MAX_PER_ITEM);
         return "customer/menu";
     }
 
@@ -112,7 +113,7 @@ public class CustomerController {
             redirect.addFlashAttribute("notice", change.message());
         }
         int newQuantity = cart.getQuantities().getOrDefault(menuItemId, 0) + Math.max(quantity, 1);
-        int limit = Math.min(CartView.MAX_PER_ITEM, item.getAvailableQuantity());
+        int limit = CartView.MAX_PER_ITEM;
         if (newQuantity > limit) {
             newQuantity = limit;
             redirect.addFlashAttribute("error", "You can add at most " + limit + " of " + item.getName() + ".");
@@ -131,6 +132,7 @@ public class CustomerController {
         if (current.isOrderingOpen()) {
             explainChange(cart.attachTo(current.menu()), model);
             model.addAttribute("cartView", CartView.calculate(current.menu(), cart));
+            model.addAttribute("maxPerItem", CartView.MAX_PER_ITEM);
         } else {
             if (!cart.isEmpty()) {
                 model.addAttribute("notice", "Ordering is closed now, so your cart was emptied.");

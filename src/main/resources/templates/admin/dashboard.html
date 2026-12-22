@@ -65,7 +65,7 @@
         </p>
     </div>
 
-    <div class="panel" th:if="${noPriceCount > 0 or unconfirmedCount > 0 or !soldOut.isEmpty() or !runningLow.isEmpty()}">
+    <div class="panel" th:if="${noPriceCount > 0 or unconfirmedCount > 0 or !soldOut.isEmpty()}">
         <h2>Needs attention</h2>
         <ul>
             <li th:if="${unconfirmedCount > 0}">
@@ -79,9 +79,6 @@
             <li th:unless="${soldOut.isEmpty()}">
                 Sold out on the current menu: <span th:text="${#strings.listJoin(soldOut, ', ')}">Idly</span>
             </li>
-            <li th:unless="${runningLow.isEmpty()}">
-                Running low: <span th:text="${#strings.listJoin(runningLow, ', ')}">Poori (3 left)</span>
-            </li>
         </ul>
         <p th:if="${current.menu != null}" class="small"><a th:href="@{/admin/daily-menu(sessionId=${current.openSession.id})}">Update the current menu</a></p>
     </div>
@@ -93,7 +90,7 @@
             <thead><tr><th>Token</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th></tr></thead>
             <tbody>
             <tr th:each="o : ${nextOrders}">
-                <td><strong th:text="${o.tokenDisplay}">001</strong></td>
+                <td><strong class="token-chip" th:text="${o.tokenDisplay}">001</strong></td>
                 <td th:text="${o.customerName}">Name</td>
                 <td><div th:each="i : ${o.items}" th:text="${i.quantity} + ' x ' + ${i.itemName}"></div></td>
                 <td><span th:class="${@fmt.statusClass(o.paymentStatus)}" th:text="${o.paymentStatus.label}"></span></td>

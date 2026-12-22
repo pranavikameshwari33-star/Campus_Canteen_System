@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -47,7 +46,7 @@ import com.campuscanteen.service.ReportService;
 import com.campuscanteen.service.TokenService;
 
 /**
- * Orders, payment methods, tokens, the FIFO queue, stock and history.
+ * Orders, payment methods, tokens, the FIFO queue and history.
  * Main rule: choosing Cash OR QR Code places the order and puts it in the queue immediately;
  * payment status is tracked separately and only becomes "paid" when an administrator confirms it.
  */
@@ -67,12 +66,8 @@ class OrderQueueTest extends IntegrationTestBase {
     void setUpMenu() {
         dosa = menuItem("Dosa", "40");
         tea = menuItem("Tea", "10");
-        menu = publishMenu(lunch(), Map.of(dosa, 50, tea, 50));
+        menu = publishMenu(lunch(), dosa, tea);
         admin("ADMIN1");
-    }
-
-    private int stockOf(MenuItem item) {
-        return dailyMenuService.get(menu.getId()).findItem(item.getId()).orElseThrow().getAvailableQuantity();
     }
 
     @Test
@@ -93,7 +88,6 @@ class OrderQueueTest extends IntegrationTestBase {
         assertEquals(PaymentMethod.CASH, payment.getPaymentMethod());
         assertEquals(PaymentStatus.CASH_DUE, payment.getStatus());
         assertEquals(0, new BigDecimal("90.00").compareTo(payment.getAmount()));
-        assertEquals(48, stockOf(dosa));
         assertEquals(1, mongo.count(new org.springframework.data.mongodb.core.query.Query(), Order.class));
     }
 
@@ -143,7 +137,6 @@ class OrderQueueTest extends IntegrationTestBase {
 
         assertThrows(BusinessException.class, () -> placeOrder(student, menu, Map.of(tea, 1), PaymentMethod.QR));
         assertTrue(queueService.activeQueue(canteen.getId()).isEmpty());
-        assertEquals(50, stockOf(tea));
         assertEquals(OrderStatus.QUEUED, placeOrder(student, menu, Map.of(tea, 1), PaymentMethod.CASH).getOrderStatus());
     }
 
@@ -181,7 +174,6 @@ class OrderQueueTest extends IntegrationTestBase {
         assertEquals(first.getId(), third.getId());
         assertEquals(PaymentMethod.QR, third.getPaymentMethod());
         assertEquals(1, orderService.listForCustomer(student.getId()).size());
-        assertEquals(48, stockOf(dosa));
         assertEquals(1, paymentService.findForOrder(first.getId()).stream().count());
     }
 
@@ -208,12 +200,11 @@ class OrderQueueTest extends IntegrationTestBase {
         pool.shutdown();
         assertEquals(1, ids.size(), "Every click must get the same order");
         assertEquals(1, orderService.listForCustomer(student.getId()).size());
-        assertEquals(47, stockOf(dosa), "Stock is taken only once");
         assertEquals(1, queueService.activeQueue(canteen.getId()).size());
     }
 
     @Test
-    void rejectedQrPaymentLeavesQueueKeepsRecordAndReturnsStock() {
+    void rejectedQrPaymentLeavesQueueAndKeepsRecord() {
         Order order = placeOrder(customer(Role.STUDENT, "21CS007"), menu, Map.of(dosa, 5), PaymentMethod.QR);
         submitProof(order);
         paymentService.rejectQr(order.getId(), "ADMIN1", "Amount not received");
@@ -225,7 +216,6 @@ class OrderQueueTest extends IntegrationTestBase {
         assertEquals(1, rejected.getTokenNumber(), "The token stays on record; no new token is given");
         assertEquals(PaymentStatus.REJECTED, paymentService.getForOrder(order.getId()).getStatus());
         assertTrue(queueService.activeQueue(canteen.getId()).isEmpty());
-        assertEquals(50, stockOf(dosa));
         assertEquals(1, orderService.listRejectedPayments(canteen.getId(), rejected.getOrderDate()).size());
         assertThrows(BusinessException.class, () -> paymentService.verifyQr(order.getId(), "ADMIN1"));
     }
@@ -302,42 +292,39 @@ class OrderQueueTest extends IntegrationTestBase {
     }
 
     @Test
-    void limitedStockCannotBeOversold() throws Exception {
-        MenuItem biryani = menuItem("Biryani", "120");
-        menu = publishMenu(mealSessionService.listForCanteen(canteen.getId()).get(0), Map.of(biryani, 5));
-        int buyers = 12;
-        List<User> users = new ArrayList<>();
-        for (int i = 0; i < buyers; i++) {
-            users.add(customer(i % 2 == 0 ? Role.STUDENT : Role.FACULTY, "BUYER" + i));
+    void ordersAreNotLimitedByStock() {
+        // Three customers order the maximum of the same item one after another: all are accepted.
+        for (int i = 0; i < 3; i++) {
+            Order order = placeOrder(customer(Role.STUDENT, "BUYER" + i), menu, Map.of(dosa, 20));
+            assertEquals(20, order.getItems().get(0).getQuantity());
+            assertEquals(0, new BigDecimal("800.00").compareTo(order.getTotalAmount()));
         }
-        ExecutorService pool = Executors.newFixedThreadPool(buyers);
-        CountDownLatch start = new CountDownLatch(1);
-        List<Future<Boolean>> results = new ArrayList<>();
-        for (int i = 0; i < buyers; i++) {
-            User u = users.get(i);
-            PaymentMethod method = i % 2 == 0 ? PaymentMethod.CASH : PaymentMethod.QR;
-            Callable<Boolean> task = () -> {
-                start.await();
-                try {
-                    placeOrder(u, menu, Map.of(biryani, 1), method);
-                    return true;
-                } catch (BusinessException e) {
-                    return false;
-                }
-            };
-            results.add(pool.submit(task));
-        }
-        start.countDown();
-        int placed = 0;
-        for (Future<Boolean> f : results) {
-            placed += f.get() ? 1 : 0;
-        }
-        pool.shutdown();
-        assertEquals(5, placed, "Exactly the available 5 portions can be sold");
-        assertEquals(0, dailyMenuService.get(menu.getId()).findItem(biryani.getId()).orElseThrow().getAvailableQuantity());
+        assertEquals(3, queueService.activeQueue(canteen.getId()).size());
 
-        User late = customer(Role.STUDENT, "LATE1");
-        assertThrows(BusinessException.class, () -> placeOrder(late, menu, Map.of(biryani, 1)));
+        // The per-item limit is checked on the server, whatever the browser sends.
+        User greedy = customer(Role.STUDENT, "BUYER9");
+        assertThrows(BusinessException.class, () -> placeOrder(greedy, menu, Map.of(dosa, 21)));
+    }
+
+    @Test
+    void menusSavedWithTheOldStockFieldStillWork() {
+        // Exactly what an older version stored, including an item whose stock had reached 0.
+        mongo.getCollection("dailyMenus").updateOne(new Document(),
+                new Document("$set", new Document("items.$[].availableQuantity", 0)));
+        assertEquals(0, mongo.getCollection("dailyMenus").find().first()
+                .getList("items", Document.class).get(0).getInteger("availableQuantity"));
+
+        Order order = placeOrder(customer(Role.STUDENT, "21CS045"), menu, Map.of(dosa, 2, tea, 1));
+        assertEquals(OrderStatus.QUEUED, order.getOrderStatus());
+        queueService.cancel(order.getId(), "ADMIN1", "Customer request");
+
+        // The administrator can still open and save that menu, and switch an item off.
+        var form = dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), menu.getMealSessionId());
+        form.getRows().stream().filter(r -> r.getMenuItemId().equals(dosa.getId())).forEach(r -> r.setAvailable(false));
+        dailyMenuService.save(canteen.getId(), form, "ADMIN1", SaveAction.PUBLISH);
+        User late = customer(Role.STUDENT, "21CS046");
+        assertThrows(BusinessException.class, () -> placeOrder(late, menu, Map.of(dosa, 1)));
+        assertEquals(OrderStatus.QUEUED, placeOrder(late, menu, Map.of(tea, 1)).getOrderStatus());
     }
 
     @Test
@@ -398,13 +385,12 @@ class OrderQueueTest extends IntegrationTestBase {
     }
 
     @Test
-    void cancellingAQueuedOrderRemovesItAndReturnsStock() {
+    void cancellingAQueuedOrderRemovesItFromTheQueue() {
         Order order = placeOrder(customer(Role.FACULTY, "FAC-040"), menu, Map.of(dosa, 4));
         queueService.cancel(order.getId(), "ADMIN1", "Customer request");
 
         assertEquals(OrderStatus.CANCELLED, orderService.get(order.getId()).getOrderStatus());
         assertTrue(queueService.activeQueue(canteen.getId()).isEmpty());
-        assertEquals(50, stockOf(dosa));
     }
 
     @Test

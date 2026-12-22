@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * The daily menu editor: one row per catalogue item. The administrator ticks the items to
- * include and sets the price, remaining quantity and availability for that day and session.
+ * include and sets the price and availability for that day and session.
  */
 public class DailyMenuForm {
 
@@ -33,12 +33,6 @@ public class DailyMenuForm {
         private String note;
         private boolean included;
         private BigDecimal price;
-        private Integer quantity;
-        /**
-         * The quantity shown when the page was opened. If the administrator leaves the quantity unchanged,
-         * the stored value is kept, so orders placed while the page was open are not "undone".
-         */
-        private Integer originalQuantity;
         private boolean available = true;
 
         public String getMenuItemId() { return menuItemId; }
@@ -59,12 +53,6 @@ public class DailyMenuForm {
 
         public BigDecimal getPrice() { return price; }
         public void setPrice(BigDecimal price) { this.price = price; }
-
-        public Integer getQuantity() { return quantity; }
-        public void setQuantity(Integer quantity) { this.quantity = quantity; }
-
-        public Integer getOriginalQuantity() { return originalQuantity; }
-        public void setOriginalQuantity(Integer originalQuantity) { this.originalQuantity = originalQuantity; }
 
         public boolean isAvailable() { return available; }
         public void setAvailable(boolean available) { this.available = available; }

@@ -19,12 +19,11 @@ import com.campuscanteen.service.CartView;
 /** Requirement 8: cart lines and total are calculated correctly on the server. No database needed. */
 class CartViewTest {
 
-    private static DailyMenuItem item(String id, String name, String price, int quantity, boolean available) {
+    private static DailyMenuItem item(String id, String name, String price, boolean available) {
         DailyMenuItem item = new DailyMenuItem();
         item.setMenuItemId(id);
         item.setName(name);
         item.setPriceForThatDay(new BigDecimal(price));
-        item.setAvailableQuantity(quantity);
         item.setAvailable(available);
         return item;
     }
@@ -32,9 +31,9 @@ class CartViewTest {
     private static DailyMenu menu() {
         DailyMenu menu = new DailyMenu();
         menu.setId("menu1");
-        menu.getItems().add(item("dosa", "Dosa", "40.00", 10, true));
-        menu.getItems().add(item("tea", "Tea", "12.50", 3, true));
-        menu.getItems().add(item("vada", "Vada", "15.00", 5, false));
+        menu.getItems().add(item("dosa", "Dosa", "40.00", true));
+        menu.getItems().add(item("tea", "Tea", "12.50", true));
+        menu.getItems().add(item("vada", "Vada", "15.00", false));
         return menu;
     }
 
@@ -54,15 +53,16 @@ class CartViewTest {
     }
 
     @Test
-    void quantityAboveStockBlocksCheckout() {
+    void onlyThePerItemLimitRestrictsTheQuantity() {
         Cart cart = new Cart();
         cart.attachTo(menu());
-        cart.setQuantity("tea", 4);
+        cart.setQuantity("tea", CartView.MAX_PER_ITEM);
+        assertTrue(CartView.calculate(menu(), cart).isReadyForCheckout());
 
+        cart.setQuantity("tea", CartView.MAX_PER_ITEM + 1);
         CartView view = CartView.calculate(menu(), cart);
-
         assertFalse(view.isReadyForCheckout());
-        assertEquals("Only 3 left", view.getLines().get(0).getProblem());
+        assertEquals("Maximum 20", view.getLines().get(0).getProblem());
     }
 
     @Test
@@ -86,7 +86,7 @@ class CartViewTest {
         DailyMenu snacks = new DailyMenu();
         snacks.setId("menu2");
         snacks.setMealSessionName("Snacks");
-        snacks.getItems().add(item("tea", "Tea", "12.50", 3, true));   // tea is sold in both sessions
+        snacks.getItems().add(item("tea", "Tea", "12.50", true));   // tea is sold in both sessions
 
         Cart.Change change = cart.attachTo(snacks);
         assertEquals(List.of("Dosa"), change.removedItems());

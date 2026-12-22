@@ -73,7 +73,7 @@
                         </form>
                         <form th:unless="${usedIds.contains(item.id)}" th:action="@{/admin/menu-items/{id}/delete(id=${item.id})}"
                               method="post" th:attr="data-confirm='Delete ' + ${item.name} + ' permanently?'">
-                            <button type="submit" class="link-button">Delete</button>
+                            <button type="submit" class="link-button link-danger">Delete</button>
                         </form>
                     </div>
                 </td>

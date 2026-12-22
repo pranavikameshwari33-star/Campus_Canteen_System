@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,8 +42,8 @@ import com.campuscanteen.repository.UserRepository;
  *    order is returned and nothing new is created.
  * 2. Checks that a meal session is open and its menu is published.
  * 3. Recalculates prices and the total from the menu on the server (the browser's total is never used).
- * 4. Reserves stock for every item atomically (see DailyMenuService.reserveStock). If any item
- *    runs out, the portions already reserved are given back and the order is refused.
+ * 4. Checks that every item is still on the menu and marked Available, and that no quantity is above
+ *    the per-item limit (see CartView). Food is made to order, so no stock is counted.
  * 5. Takes the next daily token (atomic counter) and saves the order as QUEUED with its
  *    queue-entry time, so it is in the FIFO queue immediately, for BOTH payment methods.
  *    Payment status starts as CASH_DUE or QR_PAYMENT_PENDING; it never counts as paid until an
@@ -53,7 +52,7 @@ import com.campuscanteen.repository.UserRepository;
  *
  * The local MongoDB server is a single server (not a replica set), so multi-document transactions
  * are not available. Every step is a single atomic document operation instead, and if a later step
- * fails the earlier ones are undone (stock returned, half-saved order marked cancelled).
+ * fails the half-saved order is marked cancelled.
  */
 @Service
 public class OrderService {
@@ -140,17 +139,6 @@ public class OrderService {
             throw new BusinessException(view.getProblems().isEmpty() ? "Your cart is empty." : view.getProblems().get(0));
         }
 
-        // Reserve stock item by item; undo on the first failure.
-        List<CartView.Line> reserved = new ArrayList<>();
-        for (CartView.Line line : view.getLines()) {
-            if (!dailyMenuService.reserveStock(menu.getId(), line.getMenuItemId(), line.getQuantity())) {
-                releaseAll(menu.getId(), reserved);
-                throw new BusinessException("Sorry, there is not enough " + line.getName()
-                        + " left. Please update your cart.");
-            }
-            reserved.add(line);
-        }
-
         Order saved = null;
         try {
             Instant now = Instant.now(clock);
@@ -190,7 +178,6 @@ public class OrderService {
             saved = insertWithUniqueNumber(order);
             if (saved == null) {
                 // The same checkout was submitted twice at the same moment and the other request won.
-                releaseAll(menu.getId(), reserved);
                 cart.clear();
                 return orderRepository.findByUserIdAndCheckoutKey(userId, checkoutKey).orElseThrow();
             }
@@ -207,10 +194,8 @@ public class OrderService {
             cart.clear();
             return saved;
         } catch (RuntimeException e) {
-            // Something failed after the stock was reserved: give the stock back and tidy up.
-            releaseAll(menu.getId(), reserved);
             if (saved != null) {
-                // Orders are never deleted; mark the half-saved order as cancelled instead.
+                // Something failed after the order was saved. Orders are never deleted, so mark it cancelled.
                 Instant now = Instant.now(clock);
                 mongo.updateFirst(new Query(Criteria.where("id").is(saved.getId())),
                         new Update()
@@ -223,10 +208,6 @@ public class OrderService {
             }
             throw e;
         }
-    }
-
-    private void releaseAll(String dailyMenuId, List<CartView.Line> reserved) {
-        reserved.forEach(r -> dailyMenuService.releaseStock(dailyMenuId, r.getMenuItemId(), r.getQuantity()));
     }
 
     private long countUnpaidOrdersInQueue(String userId) {

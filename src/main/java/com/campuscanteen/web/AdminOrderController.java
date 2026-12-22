@@ -48,9 +48,6 @@ public class AdminOrderController {
     private final MenuItemService menuItemService;
     private final ViewFormat fmt;
 
-    /** Items with this many portions or fewer are listed as "running low" on the dashboard. */
-    private static final int LOW_STOCK = 5;
-
     public AdminOrderController(CanteenService canteenService, CurrentMenuService currentMenuService,
                                 DailyMenuService dailyMenuService, OrderService orderService,
                                 PaymentService paymentService, QueueService queueService,
@@ -72,15 +69,12 @@ public class AdminOrderController {
         List<Order> queue = queueService.activeQueue(canteenId);
         CurrentMenu current = currentMenuService.current();
         model.addAttribute("current", current);
-        // "Needs attention": draft food items, and sold-out or low items on the menu customers see now.
+        // "Needs attention": draft food items, and sold-out items on the menu customers see now.
         List<MenuItem> activeItems = menuItemService.listActive();
         model.addAttribute("noPriceCount", activeItems.stream().filter(i -> i.getDefaultPrice() == null).count());
         model.addAttribute("unconfirmedCount", activeItems.stream().filter(MenuItem::isNameNeedsConfirmation).count());
         List<DailyMenuItem> menuItems = current.menu() == null ? List.of() : current.menu().getItems();
         model.addAttribute("soldOut", menuItems.stream().filter(i -> !i.isOrderable()).map(DailyMenuItem::getName).toList());
-        model.addAttribute("runningLow", menuItems.stream()
-                .filter(i -> i.isOrderable() && i.getAvailableQuantity() <= LOW_STOCK)
-                .map(i -> i.getName() + " (" + i.getAvailableQuantity() + " left)").toList());
         model.addAttribute("qrToCheckCount", queue.stream()
                 .filter(o -> PaymentStatus.QR_UNCHECKED.contains(o.getPaymentStatus())).count());
         model.addAttribute("cashDueCount", queue.stream()

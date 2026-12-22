@@ -8,7 +8,8 @@
     <title th:text="${title} + ' - Campus Canteen'">Campus Canteen</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap">
+    <!-- Playfair Display: headings, brand, token number. Open Sans: everything else (body, forms, tables, prices). -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -42,6 +43,7 @@
 
         <div class="user" th:if="${currentUser != null}">
             <span th:text="${currentUser.name} + ' (' + ${currentUser.collegeId} + ')'">Name (ID)</span>
+            <a th:href="@{/account/password}">Change password</a>
             <form class="inline" th:action="@{/logout}" method="post">
                 <button type="submit" class="link-button">Log out</button>
             </form>

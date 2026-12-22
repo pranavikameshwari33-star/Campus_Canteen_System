@@ -32,13 +32,13 @@
                     <tr th:each="line : ${cartView.lines}">
                         <td>
                             <span th:text="${line.name}">Dosa</span>
-                            <div class="small" style="color: #b42318" th:if="${line.problem}" th:text="${line.problem}"></div>
+                            <div class="small problem" th:if="${line.problem}" th:text="${line.problem}"></div>
                         </td>
                         <td class="num" th:text="${@fmt.money(line.unitPrice)}">₹40.00</td>
                         <td>
                             <form class="actions" th:action="@{/cart/update}" method="post">
                                 <input type="hidden" name="menuItemId" th:value="${line.menuItemId}">
-                                <input class="qty" type="number" name="quantity" min="1" th:max="${line.maxQuantity}"
+                                <input class="qty" type="number" name="quantity" min="1" th:max="${maxPerItem}"
                                        th:value="${line.quantity}" th:aria-label="'Quantity of ' + ${line.name}">
                                 <button type="submit" class="btn btn-secondary">Update</button>
                             </form>

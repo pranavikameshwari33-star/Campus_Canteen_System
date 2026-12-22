@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -14,7 +13,6 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import com.campuscanteen.model.Order;
-import com.campuscanteen.model.OrderItem;
 import com.campuscanteen.model.OrderStatus;
 import com.campuscanteen.model.PaymentStatus;
 import com.campuscanteen.model.StatusChange;
@@ -43,12 +41,10 @@ public class QueueService {
             OrderStatus.COMPLETED, List.of(OrderStatus.READY));
 
     private final MongoTemplate mongo;
-    private final DailyMenuService dailyMenuService;
     private final Clock clock;
 
-    public QueueService(MongoTemplate mongo, DailyMenuService dailyMenuService, Clock clock) {
+    public QueueService(MongoTemplate mongo, Clock clock) {
         this.mongo = mongo;
-        this.dailyMenuService = dailyMenuService;
         this.clock = clock;
     }
 
@@ -97,7 +93,6 @@ public class QueueService {
 
     /**
      * Cancels an order that is in the queue (for example, the customer never came).
-     * If food preparation had not started yet, the portions go back into stock.
      * Any refund is handled by the canteen at the counter.
      */
     public void cancel(String orderId, String adminCollegeId, String reason) {
@@ -112,15 +107,8 @@ public class QueueService {
                 .set("statusNote", cleanReason)
                 .set("updatedAt", now)
                 .push("statusHistory", new StatusChange(OrderStatus.CANCELLED, now, adminCollegeId, cleanReason));
-        // returnNew(false) gives back the order as it was BEFORE cancelling, so we know its old status.
-        Order before = mongo.findAndModify(query, update, FindAndModifyOptions.options().returnNew(false), Order.class);
-        if (before == null) {
+        if (mongo.updateFirst(query, update, Order.class).getModifiedCount() == 0) {
             throw new BusinessException("This order can no longer be cancelled.");
-        }
-        if (before.getOrderStatus() == OrderStatus.QUEUED) {
-            for (OrderItem item : before.getItems()) {
-                dailyMenuService.releaseStock(before.getDailyMenuId(), item.getMenuItemId(), item.getQuantity());
-            }
         }
     }
 }

@@ -13,7 +13,7 @@ import com.campuscanteen.model.DailyMenuItem;
  */
 public class CartView {
 
-    /** Maximum portions of one item in a single order. */
+    /** Maximum portions of one item in a single order (the only quantity limit; there is no stock). */
     public static final int MAX_PER_ITEM = 20;
 
     private final List<Line> lines = new ArrayList<>();
@@ -33,9 +33,6 @@ public class CartView {
             if (!item.isOrderable()) {
                 line.problem = "Sold out";
                 view.problems.add(item.getName() + " is sold out. Please remove it.");
-            } else if (quantity > item.getAvailableQuantity()) {
-                line.problem = "Only " + item.getAvailableQuantity() + " left";
-                view.problems.add("Only " + item.getAvailableQuantity() + " of " + item.getName() + " left.");
             } else if (quantity > MAX_PER_ITEM) {
                 line.problem = "Maximum " + MAX_PER_ITEM;
                 view.problems.add("You can order at most " + MAX_PER_ITEM + " of one item.");
@@ -64,7 +61,6 @@ public class CartView {
         private final BigDecimal unitPrice;
         private final int quantity;
         private final BigDecimal subtotal;
-        private final int maxQuantity;
         private String problem;
 
         Line(DailyMenuItem item, int quantity) {
@@ -73,7 +69,6 @@ public class CartView {
             this.unitPrice = item.getPriceForThatDay();
             this.quantity = quantity;
             this.subtotal = item.getPriceForThatDay().multiply(BigDecimal.valueOf(quantity));
-            this.maxQuantity = Math.min(MAX_PER_ITEM, Math.max(item.getAvailableQuantity(), 1));
         }
 
         public String getMenuItemId() { return menuItemId; }
@@ -81,7 +76,6 @@ public class CartView {
         public BigDecimal getUnitPrice() { return unitPrice; }
         public int getQuantity() { return quantity; }
         public BigDecimal getSubtotal() { return subtotal; }
-        public int getMaxQuantity() { return maxQuantity; }
         public String getProblem() { return problem; }
     }
 }

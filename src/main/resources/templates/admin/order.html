@@ -51,7 +51,7 @@
     </div>
 
     <h2>Actions</h2>
-    <div class="actions" style="margin-bottom: 12px"
+    <div class="actions mb-3"
          th:with="p=${order.paymentStatus.name()}, qrOpen=${order.orderStatus.inQueue and (p == 'QR_PAYMENT_PENDING' or p == 'QR_PROOF_SUBMITTED')}">
         <form th:if="${qrOpen}" th:action="@{/admin/orders/{id}/verify(id=${order.id})}" method="post"
               th:attr="data-confirm='Have you checked that ' + ${amount} + ' arrived in the canteen UPI account?'">
@@ -97,7 +97,7 @@
         <div class="field">
             <label for="cancelReason">Cancel order - reason</label>
             <input type="text" id="cancelReason" name="reason" maxlength="200" required placeholder="e.g. Not collected before closing">
-            <div class="hint">Stock is returned if preparation had not started. Handle any refund at the counter.</div>
+            <div class="hint">Handle any refund at the counter.</div>
         </div>
         <button type="submit" class="btn btn-danger">Cancel order</button>
     </form>

@@ -4,12 +4,14 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container narrow">
+  <div class="auth-card">
+    <p class="auth-brand">Campus Canteen</p>
     <h1>Register</h1>
     <div th:replace="~{fragments/layout :: messages}"></div>
 
     <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
         <div class="field">
-            <span class="label" style="display:block; font-weight:600; font-size:14px; margin-bottom:4px">I am a</span>
+            <span class="label-like">I am a</span>
             <label class="check"><input type="radio" th:field="*{role}" value="STUDENT"> Student</label>
             &nbsp;&nbsp;
             <label class="check"><input type="radio" th:field="*{role}" value="FACULTY"> Faculty member</label>
@@ -66,7 +68,8 @@
         <button type="submit" class="btn" data-loading="Creating account...">Create account</button>
     </form>
 
-    <p style="margin-top: 20px">Already registered? <a th:href="@{/login}">Log in</a></p>
+    <p class="auth-footer">Already registered? <a th:href="@{/login}">Log in</a></p>
+  </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

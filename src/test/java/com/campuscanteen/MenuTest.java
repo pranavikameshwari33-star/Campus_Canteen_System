@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
@@ -86,13 +85,13 @@ class MenuTest extends IntegrationTestBase {
         MenuItem tea = menuItem("Tea", "10");
         MealSession lunch = lunch();
 
-        DailyMenu menu = publishMenu(lunch, Map.of(dosa, 20));
+        DailyMenu menu = publishMenu(lunch, dosa);
         assertTrue(menu.isPublished());
         assertEquals("ADMIN1", menu.getPublishedBy());
         assertEquals(1, menu.getItems().size());
         assertTrue(dailyMenuService.findPublishedMenu(canteen.getId(), lunch).isPresent());
 
-        // Change today's price and quantity, add tea, mark dosa sold out.
+        // Change today's price, add tea, mark dosa sold out.
         DailyMenuForm form = dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), lunch.getId());
         for (DailyMenuForm.Row row : form.getRows()) {
             if (row.getMenuItemId().equals(dosa.getId())) {
@@ -100,7 +99,6 @@ class MenuTest extends IntegrationTestBase {
                 row.setAvailable(false);
             } else if (row.getMenuItemId().equals(tea.getId())) {
                 row.setIncluded(true);
-                row.setQuantity(50);
             }
         }
         DailyMenu updated = dailyMenuService.save(canteen.getId(), form, "ADMIN1", SaveAction.SAVE);
@@ -108,8 +106,7 @@ class MenuTest extends IntegrationTestBase {
         DailyMenuItem dosaToday = updated.findItem(dosa.getId()).orElseThrow();
         assertEquals(0, new BigDecimal("45.00").compareTo(dosaToday.getPriceForThatDay()));
         assertFalse(dosaToday.isAvailable());
-        assertEquals(20, dosaToday.getAvailableQuantity());
-        assertEquals(50, updated.findItem(tea.getId()).orElseThrow().getAvailableQuantity());
+        assertTrue(updated.findItem(tea.getId()).orElseThrow().isOrderable());
         // The catalogue price is unchanged: daily prices are separate.
         assertEquals(0, new BigDecimal("40.00").compareTo(menuItemService.get(dosa.getId()).getDefaultPrice()));
 
@@ -119,23 +116,11 @@ class MenuTest extends IntegrationTestBase {
         assertTrue(raw.containsKey("isPublished"));
         assertTrue(firstItem.containsKey("isAvailable"));
         assertTrue(firstItem.containsKey("priceForThatDay"));
+        assertFalse(firstItem.containsKey("availableQuantity"), "stock is no longer stored");
 
         // Unpublish hides it from customers.
         dailyMenuService.save(canteen.getId(), dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), lunch.getId()),
                 "ADMIN1", SaveAction.UNPUBLISH);
         assertTrue(dailyMenuService.findPublishedMenu(canteen.getId(), lunch).isEmpty());
-    }
-
-    @Test
-    void unchangedQuantityDoesNotUndoOrdersPlacedWhileEditing() {
-        MenuItem dosa = menuItem("Dosa", "40");
-        MealSession lunch = lunch();
-        DailyMenu menu = publishMenu(lunch, Map.of(dosa, 10));
-
-        DailyMenuForm openEditor = dailyMenuService.buildForm(canteen.getId(), dailyMenuService.today(), lunch.getId());
-        assertTrue(dailyMenuService.reserveStock(menu.getId(), dosa.getId(), 3));   // a customer orders meanwhile
-        dailyMenuService.save(canteen.getId(), openEditor, "ADMIN1", SaveAction.PUBLISH);
-
-        assertEquals(7, dailyMenuService.get(menu.getId()).findItem(dosa.getId()).orElseThrow().getAvailableQuantity());
     }
 }

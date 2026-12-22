@@ -27,9 +27,9 @@ import com.campuscanteen.repository.DailyMenuRepository;
 import com.campuscanteen.web.form.DailyMenuForm;
 
 /**
- * Daily menus: which catalogue items are sold on a given date and meal session, at what price
- * and in what quantity. Also handles stock: reserving quantities when an order is placed and
- * returning them when an order is rejected or cancelled.
+ * Daily menus: which catalogue items are sold on a given date and meal session, and at what
+ * price. Food is made to order, so there is no stock to count: an item can be ordered while it is
+ * on the published menu and marked Available.
  *
  * Changing a daily menu never changes existing orders, because orders keep their own copy of
  * names and prices.
@@ -40,7 +40,6 @@ public class DailyMenuService {
     public enum SaveAction { SAVE, PUBLISH, UNPUBLISH }
 
     private static final BigDecimal MAX_PRICE = new BigDecimal("10000");
-    private static final int MAX_QUANTITY = 10000;
 
     private final DailyMenuRepository repository;
     private final MenuItemService menuItemService;
@@ -115,12 +114,9 @@ public class DailyMenuService {
             if (onMenu != null) {
                 row.setIncluded(true);
                 row.setPrice(onMenu.getPriceForThatDay());
-                row.setQuantity(onMenu.getAvailableQuantity());
-                row.setOriginalQuantity(onMenu.getAvailableQuantity());
                 row.setAvailable(onMenu.isAvailable());
             } else {
                 row.setPrice(item.getDefaultPrice());
-                row.setQuantity(0);
             }
             form.getRows().add(row);
         }
@@ -129,7 +125,7 @@ public class DailyMenuService {
 
     /**
      * Saves the editor. New menus are inserted; existing menus are changed item by item with
-     * small atomic updates, so the stock reductions made by customers at the same time are kept.
+     * small atomic updates, so the rest of the document is never overwritten.
      */
     public DailyMenu save(String canteenId, DailyMenuForm form, String adminCollegeId, SaveAction action) {
         LocalDate date = parseDate(form.getDate());
@@ -188,9 +184,6 @@ public class DailyMenuService {
                         .set("items.$.category", item.getCategory())
                         .set("items.$.subcategory", item.getSubcategory())
                         .set("items.$.imageUrl", item.getImageUrl());
-                if (!row.getQuantity().equals(row.getOriginalQuantity())) {
-                    update.set("items.$.availableQuantity", row.getQuantity());
-                }
                 mongo.updateFirst(new Query(Criteria.where("id").is(menu.getId()).and("items.menuItemId").is(itemId)),
                         update, DailyMenu.class);
             } else if (row.isIncluded()) {
@@ -247,9 +240,6 @@ public class DailyMenuService {
             if (row.getPrice().signum() <= 0 || row.getPrice().compareTo(MAX_PRICE) > 0 || row.getPrice().scale() > 2) {
                 throw new BusinessException("Enter a valid price for " + name + " (more than ₹0, at most 2 decimal places).");
             }
-            if (row.getQuantity() == null || row.getQuantity() < 0 || row.getQuantity() > MAX_QUANTITY) {
-                throw new BusinessException("Enter the quantity available (0 to " + MAX_QUANTITY + ") for " + name + ".");
-            }
         }
     }
 
@@ -262,7 +252,6 @@ public class DailyMenuService {
         d.setSubcategory(item.getSubcategory());
         d.setImageUrl(item.getImageUrl());
         d.setPriceForThatDay(money(row.getPrice()));
-        d.setAvailableQuantity(row.getQuantity());
         d.setAvailable(row.isAvailable());
         return d;
     }
@@ -277,27 +266,5 @@ public class DailyMenuService {
         } catch (DateTimeParseException | NullPointerException e) {
             throw new BusinessException("Choose a valid date.");
         }
-    }
-
-    // ---------- Stock ----------
-
-    /**
-     * Atomically takes 'quantity' portions of an item from the menu's stock.
-     * The update only matches if the item is available AND has enough left, so two customers
-     * can never both buy the last portion. Returns false if there was not enough stock.
-     */
-    public boolean reserveStock(String dailyMenuId, String menuItemId, int quantity) {
-        Query query = new Query(Criteria.where("id").is(dailyMenuId)
-                .and("items").elemMatch(Criteria.where("menuItemId").is(menuItemId)
-                        .and("available").is(true)
-                        .and("availableQuantity").gte(quantity)));
-        return mongo.updateFirst(query, new Update().inc("items.$.availableQuantity", -quantity), DailyMenu.class)
-                .getModifiedCount() == 1;
-    }
-
-    /** Puts portions back (used when an order is rejected or cancelled before preparation). */
-    public void releaseStock(String dailyMenuId, String menuItemId, int quantity) {
-        Query query = new Query(Criteria.where("id").is(dailyMenuId).and("items.menuItemId").is(menuItemId));
-        mongo.updateFirst(query, new Update().inc("items.$.availableQuantity", quantity), DailyMenu.class);
     }
 }

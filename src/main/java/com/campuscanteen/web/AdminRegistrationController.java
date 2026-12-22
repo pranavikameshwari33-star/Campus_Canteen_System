@@ -59,7 +59,7 @@ public class AdminRegistrationController {
             return "auth/admin-register";
         }
         try {
-            adminRegistrationService.register(form, request.getRemoteAddr());
+            adminRegistrationService.register(form, ClientAddress.of(request));
         } catch (BusinessException e) {
             model.addAttribute("error", e.getMessage());
             return "auth/admin-register";
@@ -79,6 +79,6 @@ public class AdminRegistrationController {
     private void addSetupInfo(Model model, HttpServletRequest request) {
         model.addAttribute("firstAdmin", adminRegistrationService.isFirstAdminSetupOpen());
         model.addAttribute("setupCodeRequired", adminRegistrationService.isSetupCodeRequired());
-        model.addAttribute("localInvitationCode", adminRegistrationService.isLocalInvitationCodeEnabled(request.getRemoteAddr()));
+        model.addAttribute("localInvitationCode", adminRegistrationService.isLocalInvitationCodeEnabled(ClientAddress.of(request)));
     }
 }

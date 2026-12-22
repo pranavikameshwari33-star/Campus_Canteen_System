@@ -117,6 +117,36 @@ class LocalInvitationCodeTest extends IntegrationTestBase {
         assertEquals(1, adminRegistrationService.listAdmins().size());
     }
 
+    /**
+     * The app trusts proxy headers (server.forward-headers-strategy=framework, needed on Render).
+     * A phone on the Wi-Fi must still not be able to pretend to be this computer by sending one.
+     */
+    @Test
+    void proxyHeadersCannotPretendARequestComesFromThisComputer() throws Exception {
+        existingAdmin();
+        for (String header : new String[] {"X-Forwarded-For", "Forwarded"}) {
+            String value = header.equals("Forwarded") ? "for=127.0.0.1" : "127.0.0.1";
+            mvc.perform(get("/admin/register").header(header, value)
+                            .with(request -> { request.setRemoteAddr("192.168.1.50"); return request; }))
+                    .andExpect(content().string(Matchers.not(Matchers.containsString("CANTEEN_ADMIN_INVITATION_CODE"))));
+            registerAdmin("SPOOFADMIN", CODE, "192.168.1.50", header, value).andExpect(status().isOk())
+                    .andExpect(content().string(Matchers.containsString("not valid")));
+        }
+        assertFalse(userRepository.existsByCollegeId("SPOOFADMIN"));
+        // The real computer still works, with or without the header.
+        registerAdmin("LOCAL2", CODE, "127.0.0.1", "X-Forwarded-For", "203.0.113.9")
+                .andExpect(status().is3xxRedirection());
+        assertTrue(userRepository.existsByCollegeId("LOCAL2"));
+    }
+
+    private ResultActions registerAdmin(String id, String code, String remoteAddress, String header, String value)
+            throws Exception {
+        return mvc.perform(post("/admin/register").with(csrf()).header(header, value)
+                .with(request -> { request.setRemoteAddr(remoteAddress); return request; })
+                .param("code", code).param("collegeId", id).param("name", "Local Admin " + id)
+                .param("password", "my-new-pass-1").param("confirmPassword", "my-new-pass-1"));
+    }
+
     @Test
     void oneTimeInvitationsStillWorkAlongsideTheCode() throws Exception {
         existingAdmin();

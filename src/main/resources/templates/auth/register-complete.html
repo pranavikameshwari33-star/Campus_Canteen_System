@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Complete registration')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container narrow">
+  <div class="auth-card">
+    <p class="auth-brand">Campus Canteen</p>
+    <h1>Complete your registration</h1>
+    <p>Signed in with Google as <strong th:text="${google.name}">Name</strong>
+        (<span th:text="${google.email}">name@college.edu.in</span>).
+        A few more details and you can start ordering.</p>
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <form th:action="@{/register/complete}" th:object="${form}" method="post" novalidate>
+        <div class="field" th:unless="${askPassword}">
+            <span class="label-like">I am a</span>
+            <label class="check"><input type="radio" th:field="*{role}" value="STUDENT"> Student</label>
+            &nbsp;&nbsp;
+            <label class="check"><input type="radio" th:field="*{role}" value="FACULTY"> Faculty member</label>
+            <div class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></div>
+        </div>
+
+        <div class="field">
+            <label for="collegeId">Roll number or faculty ID</label>
+            <input type="text" th:field="*{collegeId}" maxlength="30" required>
+            <div class="hint">Use the ID issued by the college.</div>
+            <div class="field-error" th:if="${#fields.hasErrors('collegeId')}" th:errors="*{collegeId}"></div>
+        </div>
+
+        <th:block th:unless="${askPassword}">
+            <div class="field">
+                <label for="department">Department</label>
+                <input type="text" th:field="*{department}" maxlength="80" required>
+                <div class="field-error" th:if="${#fields.hasErrors('department')}" th:errors="*{department}"></div>
+            </div>
+
+            <div class="field">
+                <label for="year">Year of study (students only)</label>
+                <select th:field="*{year}">
+                    <option value="">-</option>
+                    <option th:each="y : ${#numbers.sequence(1, 6)}" th:value="${y}" th:text="${y}">1</option>
+                </select>
+                <div class="field-error" th:if="${#fields.hasErrors('year')}" th:errors="*{year}"></div>
+            </div>
+
+            <div class="field">
+                <label for="phone">Mobile number (optional)</label>
+                <input type="text" th:field="*{phone}" maxlength="10" inputmode="numeric">
+                <div class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+            </div>
+        </th:block>
+
+        <div class="field" th:if="${askPassword}">
+            <label for="currentPassword">Current password of this account</label>
+            <input type="password" id="currentPassword" name="currentPassword" maxlength="64" required
+                   autocomplete="current-password" autofocus>
+            <div class="hint">Needed only once. Your account keeps its details and past orders; afterwards you can
+                also log in with Google.</div>
+            <div class="field-error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></div>
+        </div>
+
+        <button type="submit" class="btn" th:text="${askPassword} ? 'Link my Google account' : 'Create account'"
+                data-loading="Please wait...">Create account</button>
+    </form>
+
+    <p class="auth-footer">Wrong Google account? <a th:href="@{/login}">Back to log in</a></p>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

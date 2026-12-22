@@ -47,6 +47,24 @@ Optional settings (environment variables; you do not need any of them):
 | `CANTEEN_TIMEZONE` | `Asia/Kolkata` | Decides "today", the open meal session and token resets |
 | `CANTEEN_UPLOAD_DIR` | `uploads` | Folder for payment screenshots and the QR image |
 | `PORT` | `8080` | Web server port |
+| `GOOGLE_CLIENT_ID` | (empty: Google sign-in off) | Switches on "Sign in with Google" for students and faculty |
+| `GOOGLE_CLIENT_SECRET` | (empty) | Required when `GOOGLE_CLIENT_ID` is set |
+| `ALLOWED_EMAIL_DOMAIN` | (none on purpose) | College email domain, e.g. `mycollege.edu.in`; required when `GOOGLE_CLIENT_ID` is set |
+
+### Sign in with Google (college accounts only)
+
+Students and faculty can log in with their college Google account; administrators always use the college ID and
+password. It is off until `GOOGLE_CLIENT_ID` is set. If `GOOGLE_CLIENT_ID` is set but `GOOGLE_CLIENT_SECRET` or
+`ALLOWED_EMAIL_DOMAIN` is empty, the application refuses to start with a message saying which one is missing.
+
+- Only accounts whose Google ID token says `email_verified` = true, whose `hd` (Google Workspace domain) equals
+  `ALLOWED_EMAIL_DOMAIN` and whose email ends with `@` + that domain are accepted (checked on the server).
+- The first Google sign-in opens `/register/complete` (role, college ID, department, year, phone). If that college
+  ID already has a password account, its current password is asked once to link the two.
+- In Google Cloud Console (APIs & Services > Credentials > OAuth client ID, type "Web application") register the
+  redirect URI `<address of the site>/login/oauth2/code/google` for every address you use, for example
+  `http://localhost:8080/login/oauth2/code/google`, `http://localhost:8090/login/oauth2/code/google` and
+  `https://campus-canteen-system-f96r.onrender.com/login/oauth2/code/google`.
 
 ## 3. The database: local MongoDB and Atlas
 
@@ -109,7 +127,8 @@ An existing account is never changed, and passwords are never reset on restart.
 
 ### Forgotten administrator password
 
-There is no "forgot password" page on the website (on purpose). Instead, a small separate program on your
+If there is another administrator, ask them to press **Reset password** next to your name on the **Accounts** page
+(see *Changing and resetting passwords* below). If nobody can log in any more, a small separate program on your
 computer sets a new password for an **existing** administrator. It only works with the local MongoDB server
 (`localhost`) and only with the databases `campus_canteen` or `campus_canteen_test`. It refuses Atlas and every
 other server, never creates or deletes accounts, and only changes the password (stored as a BCrypt hash) plus
@@ -125,6 +144,17 @@ the date it was changed.
    <http://localhost:8080/admin/login>. The website does not need a restart.
 
 The program's source is `src/main/java/com/campuscanteen/tools/AdminPasswordReset.java`.
+
+### Changing and resetting passwords
+
+- **Change password** (top of every page, `/account/password`): current password, then the new one (8-64 characters).
+  Accounts without a password (Google only) can set one there. After a Google login the current password is not asked
+  for, because Google has just confirmed who the person is; that is how a linked student who forgot it gets back in.
+- **Forgot password?** (`/forgot-password`, linked on both login pages) only explains what to do. No emails are sent.
+- **Reset password** on the **Accounts** page: check the person's college ID card first. The page shows a random
+  12-character temporary password **once**; only its BCrypt hash is stored. Until the person has chosen their own password,
+  every page sends them to `/account/password`. Administrators can reset each other, never themselves. The account
+  records who reset it and when (`passwordResetBy`, `passwordResetAt`).
 
 ### Local-development invitation code
 
@@ -144,7 +174,7 @@ On the first start the application adds, **once only**:
 - three meal sessions: **Breakfast** (opening time - 12:00, Breakfast / Tiffins items), **Lunch** (12:00 - 15:00,
   Lunch and Chinese items) and **Snacks** (15:00 - closing time, Snacks and Chinese items);
 - 60 **draft food items** copied from the canteen's printed menu: Breakfast / Tiffins, Lunch, Snacks and Chinese
-  (Rice, Noodles, Starters). The poster has no prices, so drafts have **no price and no quantity**. Four names that were
+  (Rice, Noodles, Starters). The poster has no prices, so drafts have **no price**. Four names that were
   hard to read (Bonda, Karam Dosa, Punugulu, Ajwain Pakoda) are marked **Name needs confirmation** and cannot be sold
   until you check them.
 
@@ -165,7 +195,8 @@ that it was done; a draft you delete stays deleted).
 3. **Meal timings** (optional): change the times or the food categories of each session. A session's *type* decides
    the Chinese rule: Chinese can only be ticked for Lunch and Snacks sessions.
 4. **Daily menu**: choose a date and session. Only items of that session's categories are listed. Tick the items to
-   sell, enter the **price (more than ₹0)** and **quantity** for each, and click **Save and publish**. The server
+   sell, enter the **price (more than ₹0)** for each, and click **Save and publish**. Food is made to order, so there is
+   no quantity to enter; untick **Available** to switch an item off when you run out of ingredients. The server
    refuses missing prices, unconfirmed names and items the session does not allow (for example Chinese at breakfast).
 
 ### How the automatic menu works
@@ -196,8 +227,8 @@ items not on the new menu are removed, the customer is told which ones and why, 
 - **Cart and checkout.** The cart lives in the login session. The checkout page shows the order, the
   **total calculated on the server**, and two buttons beneath it: **Pay by cash** and **Pay by QR code**.
 - **Placing the order (both methods).** Pressing either button immediately: re-checks the cart against the published
-  menu, recalculates the total, reserves stock with an atomic MongoDB update that only succeeds if enough is left (so
-  items cannot be oversold), takes the next daily token, and saves the order as `QUEUED` with its `queueEnteredAt`
+  menu (every item must still be on it and marked **Available**, at most 20 of each), recalculates the total, takes the
+  next daily token, and saves the order as `QUEUED` with its `queueEnteredAt`
   time and the chosen `paymentMethod`. The order is in the FIFO queue from that moment, whatever its payment status.
   Each checkout page carries a random `checkoutKey`; a unique index on (user, checkoutKey) means a double click,
   refresh or back-button resubmit returns the same order instead of creating a second one.
@@ -206,7 +237,7 @@ items not on the new menu are removed, the customer is told which ones and why, 
   - QR: `QR_PAYMENT_PENDING`; the customer is taken to the QR page (QR code, UPI ID, exact amount, same token) and can
     upload a screenshot (`QR_PROOF_SUBMITTED`). Only an administrator's **Verify** makes it `VERIFIED`, after checking
     the canteen's UPI account. **Reject** marks it `REJECTED`; the order leaves the queue (kept in history with its
-    token), and stock is returned if cooking had not started.
+    token).
 - **Tokens.** The next token comes from the `tokenCounters` document for that canteen and day,
   using `findAndModify` with `$inc` (atomic, so no duplicates). A new day uses a new counter, so tokens restart at 001.
   A unique index on orders (canteen + day + token) is an extra safety net.
@@ -219,8 +250,8 @@ items not on the new menu are removed, the customer is told which ones and why, 
   received. The order becomes `COMPLETED` (time and administrator recorded), leaves the queue automatically and stays in
   MongoDB for history and reports. Each change is recorded in the order's `statusHistory`.
 - **No transactions needed.** The local MongoDB server is a single server, not a replica set, so multi-document
-  transactions are not available. Every step is one atomic document update; if a later step fails, earlier ones are
-  undone (stock returned, the half-saved order marked cancelled).
+  transactions are not available. Every step is one atomic document update; if a later step fails, the
+  half-saved order is marked cancelled.
 - **Accounts.** On the **Accounts** page an administrator can disable a student or faculty account (for example one
   registered with someone else's roll number). A disabled account cannot log in or place orders; its orders are kept.
   Administrator accounts are not listed there and cannot be disabled from the website.
@@ -237,6 +268,8 @@ items not on the new menu are removed, the customer is told which ones and why, 
 | `config/MongoConfig.java` | Connects to MongoDB using `MONGODB_URI` (trims accidental spaces, never logs it) |
 | `config/DatabaseInitializer.java` | Pings MongoDB, creates collections and indexes, creates the default canteen |
 | `config/SecurityConfig.java` | Login, logout, role rules, BCrypt, CSRF |
+| `service/PasswordService.java`, `web/PasswordController.java` | Change password, reset by an administrator, "Forgot password?" page |
+| `web/MustChangePasswordInterceptor.java`, `config/WebConfig.java` | After a reset, only the change-password page opens |
 | `config/AdminAccountSetup.java` | Creates the first administrator from environment variables |
 | `service/AdminRegistrationService.java` | `/admin/register`: first-administrator setup and invitation codes |
 | `web/AdminRegistrationController.java` | Administrator registration page and invitation button |
@@ -249,7 +282,7 @@ items not on the new menu are removed, the customer is told which ones and why, 
 | `repository/*.java` | Database access interfaces |
 | `service/UserService.java` | Registration and admin creation |
 | `service/MealSessionService.java` | Meal timings and "which session is open now" |
-| `service/MenuItemService.java`, `DailyMenuService.java` | Catalogue, daily menus, atomic stock reservation |
+| `service/MenuItemService.java`, `DailyMenuService.java` | Catalogue and daily menus |
 | `service/CartView.java` | Server-side price and total calculation |
 | `service/OrderService.java` | Placing orders (queued at once, duplicate-proof), QR screenshot upload, reading orders |
 | `service/PaymentService.java` | Record cash, verify / reject QR payments |

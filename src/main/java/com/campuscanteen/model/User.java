@@ -9,6 +9,8 @@ import org.springframework.data.mongodb.core.mapping.Field;
 /**
  * One account in the "users" collection: a student, a faculty member or a canteen administrator.
  * collegeId is stored in upper case and is unique across all users (unique index).
+ * email and googleSubject are set only for accounts that use "Sign in with Google"; both are unique
+ * (sparse indexes, so accounts without them are not affected).
  */
 @Document("users")
 public class User {
@@ -22,15 +24,24 @@ public class User {
     /** Year of study. Only used for students. */
     private Integer year;
     private String phone;
-    /** BCrypt hash. The plain password is never stored. */
+    /** College Google email address in lower case. Only set for accounts linked to Google sign-in. */
+    private String email;
+    /** Google's permanent ID for the account (the "sub" value). Only set for accounts linked to Google sign-in. */
+    private String googleSubject;
+    /** BCrypt hash. The plain password is never stored. Empty (null) for Google-only accounts. */
     private String passwordHash;
     @Field("isActive")
     private boolean active = true;
     /** For canteen administrators: the canteen they manage. */
     private String canteenId;
     private Instant createdAt;
-    /** When the password was last reset with tools/AdminPasswordReset (null if never). */
+    /** When the person last changed the password, or it was set with tools/AdminPasswordReset (null if never). */
     private Instant passwordChangedAt;
+    /** True after an administrator's reset: only the change-password page opens until a new one is set. */
+    private boolean mustChangePassword;
+    /** College ID of the administrator who last reset the password, and when (null if never). */
+    private String passwordResetBy;
+    private Instant passwordResetAt;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -53,6 +64,12 @@ public class User {
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
 
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getGoogleSubject() { return googleSubject; }
+    public void setGoogleSubject(String googleSubject) { this.googleSubject = googleSubject; }
+
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
@@ -66,4 +83,13 @@ public class User {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getPasswordChangedAt() { return passwordChangedAt; }
     public void setPasswordChangedAt(Instant passwordChangedAt) { this.passwordChangedAt = passwordChangedAt; }
+
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
+
+    public String getPasswordResetBy() { return passwordResetBy; }
+    public void setPasswordResetBy(String passwordResetBy) { this.passwordResetBy = passwordResetBy; }
+
+    public Instant getPasswordResetAt() { return passwordResetAt; }
+    public void setPasswordResetAt(Instant passwordResetAt) { this.passwordResetAt = passwordResetAt; }
 }

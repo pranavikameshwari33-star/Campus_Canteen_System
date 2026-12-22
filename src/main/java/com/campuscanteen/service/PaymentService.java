@@ -7,7 +7,6 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -15,7 +14,6 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import com.campuscanteen.model.Order;
-import com.campuscanteen.model.OrderItem;
 import com.campuscanteen.model.OrderStatus;
 import com.campuscanteen.model.Payment;
 import com.campuscanteen.model.PaymentMethod;
@@ -32,7 +30,7 @@ import com.campuscanteen.repository.PaymentRepository;
  * - Verify QR:   QR_PAYMENT_PENDING / QR_PROOF_SUBMITTED -> VERIFIED, after the administrator has
  *                checked that the money arrived in the canteen's UPI account.
  * - Reject QR:   the payment is marked REJECTED and the order leaves the queue as REJECTED (it keeps its
- *                token number on record; it is never deleted). Stock is returned if preparation had not started.
+ *                token number on record; it is never deleted).
  *
  * Each change is ONE conditional update ("only if the payment is still unchecked"), so two
  * administrators clicking at the same moment cannot both succeed.
@@ -46,15 +44,13 @@ public class PaymentService {
 
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
-    private final DailyMenuService dailyMenuService;
     private final MongoTemplate mongo;
     private final Clock clock;
 
     public PaymentService(OrderRepository orderRepository, PaymentRepository paymentRepository,
-                          DailyMenuService dailyMenuService, MongoTemplate mongo, Clock clock) {
+                          MongoTemplate mongo, Clock clock) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
-        this.dailyMenuService = dailyMenuService;
         this.mongo = mongo;
         this.clock = clock;
     }
@@ -129,15 +125,8 @@ public class PaymentService {
                 .set("updatedAt", now)
                 .push("statusHistory", new StatusChange(OrderStatus.REJECTED, now, adminCollegeId,
                         "Payment rejected: " + cleanReason));
-        // returnNew(false) gives back the order as it was BEFORE, so we know whether cooking had started.
-        Order before = mongo.findAndModify(unchecked, rejectUpdate, FindAndModifyOptions.options().returnNew(false), Order.class);
-        if (before == null) {
+        if (mongo.updateFirst(unchecked, rejectUpdate, Order.class).getModifiedCount() == 0) {
             throw new BusinessException("The payment for token " + order.getTokenDisplay() + " has already been checked.");
-        }
-        if (before.getOrderStatus() == OrderStatus.QUEUED) {
-            for (OrderItem item : before.getItems()) {
-                dailyMenuService.releaseStock(before.getDailyMenuId(), item.getMenuItemId(), item.getQuantity());
-            }
         }
         markPayment(orderId, PaymentStatus.REJECTED, adminCollegeId, now, cleanReason);
     }

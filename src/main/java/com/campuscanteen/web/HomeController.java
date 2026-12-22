@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.campuscanteen.config.GoogleLoginProperties;
 import com.campuscanteen.model.Role;
 import com.campuscanteen.security.CanteenUserDetails;
 import com.campuscanteen.service.BusinessException;
@@ -24,10 +25,12 @@ public class HomeController {
 
     private final UserService userService;
     private final CurrentMenuService currentMenuService;
+    private final GoogleLoginProperties google;
 
-    public HomeController(UserService userService, CurrentMenuService currentMenuService) {
+    public HomeController(UserService userService, CurrentMenuService currentMenuService, GoogleLoginProperties google) {
         this.userService = userService;
         this.currentMenuService = currentMenuService;
+        this.google = google;
     }
 
     @GetMapping("/")
@@ -40,10 +43,12 @@ public class HomeController {
     }
 
     @GetMapping("/login")
-    public String login(@AuthenticationPrincipal CanteenUserDetails user) {
+    public String login(@AuthenticationPrincipal CanteenUserDetails user, Model model) {
         if (user != null) {
             return "redirect:/";
         }
+        // The "Sign in with Google" button is shown only when Google sign-in is configured.
+        model.addAttribute("googleLoginEnabled", google.isEnabled());
         return "auth/login";
     }
 

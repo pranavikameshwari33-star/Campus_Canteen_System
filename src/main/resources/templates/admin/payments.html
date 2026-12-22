@@ -22,7 +22,7 @@
             <tbody>
             <tr th:each="p : ${qrToCheck}" th:with="o=${p.order}, amount=${@fmt.money(p.order.totalAmount)}">
                 <td data-label="Token">
-                    <strong th:text="${o.tokenDisplay}">007</strong>
+                    <strong class="token-chip" th:text="${o.tokenDisplay}">007</strong>
                     <div class="small muted" th:text="${@fmt.time(o.queueEnteredAt)}">12:05 PM</div>
                 </td>
                 <td data-label="Customer">
@@ -46,15 +46,15 @@
                     <span th:unless="${p.payment != null and p.payment.proofUploaded}" class="muted">Not sent yet</span>
                 </td>
                 <td data-label="Action">
-                    <form th:action="@{/admin/orders/{id}/verify(id=${o.id})}" method="post" style="margin-bottom: 10px"
+                    <form th:action="@{/admin/orders/{id}/verify(id=${o.id})}" method="post" class="mb-3"
                           th:attr="data-confirm='Have you checked that ' + ${amount} + ' arrived in the canteen UPI account?'">
                         <button type="submit" class="btn">Verify payment</button>
                     </form>
                     <form th:action="@{/admin/orders/{id}/reject(id=${o.id})}" method="post"
                           data-confirm="Reject this payment? The order will be removed from the queue.">
-                        <label class="small" th:for="'reason-' + ${o.id}" style="font-weight: normal">Reason for rejecting</label>
+                        <label class="small label-plain" th:for="'reason-' + ${o.id}">Reason for rejecting</label>
                         <input type="text" name="reason" th:id="'reason-' + ${o.id}" maxlength="200" required
-                               placeholder="e.g. Amount not received" style="max-width: 220px; margin-bottom: 6px">
+                               placeholder="e.g. Amount not received" class="input-short mb-2">
                         <br>
                         <button type="submit" class="btn btn-danger">Reject</button>
                     </form>
@@ -71,7 +71,7 @@
             <thead><tr><th>Token</th><th>Customer</th><th class="num">Amount due</th><th>Order status</th><th>Action</th></tr></thead>
             <tbody>
             <tr th:each="o : ${cashDue}" th:with="amount=${@fmt.money(o.totalAmount)}">
-                <td data-label="Token"><strong th:text="${o.tokenDisplay}">007</strong></td>
+                <td data-label="Token"><strong class="token-chip" th:text="${o.tokenDisplay}">007</strong></td>
                 <td data-label="Customer">
                     <span th:text="${o.customerName}">Name</span>
                     <div class="small muted" th:text="${o.collegeId}">ID</div>
