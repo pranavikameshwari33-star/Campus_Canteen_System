@@ -65,7 +65,10 @@ import com.campuscanteen.web.form.RegistrationForm;
         "app.admin-setup.college-id=",
         "app.admin-setup.invitation-code=",
         // Google sign-in is off in tests unless a test class switches it on (see GoogleSignInTest).
-        "app.google.client-id="
+        "app.google.client-id=",
+        // So are notifications (see OrderNotificationTest).
+        "app.push.public-key=",
+        "app.push.private-key="
 })
 @AutoConfigureMockMvc
 @Import(IntegrationTestBase.TestClockConfig.class)

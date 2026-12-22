@@ -6,6 +6,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' - Campus Canteen'">Campus Canteen</title>
+    <!-- Lets phones add the site to the home screen (on iPhone that is required for notifications). -->
+    <link rel="manifest" th:href="@{/manifest.webmanifest}">
+    <link rel="apple-touch-icon" th:href="@{/images/icons/icon-180.png}">
+    <meta name="theme-color" content="#396000">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Playfair Display: headings, brand, token number. Open Sans: everything else (body, forms, tables, prices). -->

@@ -22,6 +22,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(passwordCheck)
-                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/error");
+                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/error",
+                        "/sw.js", "/manifest.webmanifest");
     }
 }

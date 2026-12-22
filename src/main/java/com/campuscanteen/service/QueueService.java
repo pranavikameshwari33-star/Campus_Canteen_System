@@ -16,6 +16,7 @@ import com.campuscanteen.model.Order;
 import com.campuscanteen.model.OrderStatus;
 import com.campuscanteen.model.PaymentStatus;
 import com.campuscanteen.model.StatusChange;
+import com.campuscanteen.push.OrderNotifier;
 
 /**
  * The FIFO pickup queue.
@@ -42,10 +43,12 @@ public class QueueService {
 
     private final MongoTemplate mongo;
     private final Clock clock;
+    private final OrderNotifier notifier;
 
-    public QueueService(MongoTemplate mongo, Clock clock) {
+    public QueueService(MongoTemplate mongo, Clock clock, OrderNotifier notifier) {
         this.mongo = mongo;
         this.clock = clock;
+        this.notifier = notifier;
     }
 
     /** The active queue, first come first served. */
@@ -89,6 +92,7 @@ public class QueueService {
             }
             throw new BusinessException("This order's status has already changed. The page has been refreshed.");
         }
+        notifier.statusChanged(orderId, target);
     }
 
     /**
@@ -110,5 +114,6 @@ public class QueueService {
         if (mongo.updateFirst(query, update, Order.class).getModifiedCount() == 0) {
             throw new BusinessException("This order can no longer be cancelled.");
         }
+        notifier.statusChanged(orderId, OrderStatus.CANCELLED);
     }
 }

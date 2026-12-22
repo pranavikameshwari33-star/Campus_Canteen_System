@@ -19,6 +19,7 @@ import com.campuscanteen.model.Payment;
 import com.campuscanteen.model.PaymentMethod;
 import com.campuscanteen.model.PaymentStatus;
 import com.campuscanteen.model.StatusChange;
+import com.campuscanteen.push.OrderNotifier;
 import com.campuscanteen.repository.OrderRepository;
 import com.campuscanteen.repository.PaymentRepository;
 
@@ -46,13 +47,15 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final MongoTemplate mongo;
     private final Clock clock;
+    private final OrderNotifier notifier;
 
     public PaymentService(OrderRepository orderRepository, PaymentRepository paymentRepository,
-                          MongoTemplate mongo, Clock clock) {
+                          MongoTemplate mongo, Clock clock, OrderNotifier notifier) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.mongo = mongo;
         this.clock = clock;
+        this.notifier = notifier;
     }
 
     public Payment getForOrder(String orderId) {
@@ -129,6 +132,7 @@ public class PaymentService {
             throw new BusinessException("The payment for token " + order.getTokenDisplay() + " has already been checked.");
         }
         markPayment(orderId, PaymentStatus.REJECTED, adminCollegeId, now, cleanReason);
+        notifier.statusChanged(orderId, OrderStatus.REJECTED);
     }
 
     private Order load(String orderId) {

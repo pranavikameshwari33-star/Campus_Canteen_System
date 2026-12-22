@@ -24,12 +24,13 @@ import com.campuscanteen.security.GoogleLoginFailureHandler;
  * Who may open which page. Every rule is checked on the server, so hiding a link is never
  * the only protection.
  *
- * - Public: welcome page, login, registration (customer and administrator), CSS/JS and the bundled food photos.
+ * - Public: welcome page, login, registration (customer and administrator), CSS/JS, the bundled food photos and the
+ *   two files that let a phone install the site and receive notifications (/manifest.webmanifest, /sw.js).
  *   /admin/register itself only creates an administrator for the very first setup or with a
  *   valid invitation code (see AdminRegistrationService).
  * - /admin/**: canteen administrators only.
  * - /account/password: everyone who is logged in. /forgot-password is a public help page.
- * - Ordering pages: students and faculty only (same rules for both).
+ * - Ordering pages and /push/** (switching notifications on or off): students and faculty only (same rules for both).
  * - Students and faculty can also "Sign in with Google" with a college account (only when GOOGLE_CLIENT_ID
  *   is set). Administrators always use the college-ID + password login.
  * CSRF protection is on (Thymeleaf adds the hidden token to every form automatically).
@@ -50,12 +51,13 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/login", "/admin/login", "/admin/register", "/register",
-                        "/forgot-password", "/css/**", "/js/**", "/images/**", "/error").permitAll()
+                        "/forgot-password", "/css/**", "/js/**", "/images/**", "/error",
+                        "/sw.js", "/manifest.webmanifest").permitAll()
                 // Google sign-in: start (/oauth2/authorization/google), Google's answer (/login/oauth2/code/google)
                 // and the last registration step. /register/complete itself requires a pending Google sign-in.
                 .requestMatchers("/oauth2/**", "/login/oauth2/**", "/register/complete").permitAll()
                 .requestMatchers("/admin/**").hasRole("CANTEEN_ADMIN")
-                .requestMatchers("/home", "/menu/**", "/cart/**", "/checkout/**", "/orders/**")
+                .requestMatchers("/home", "/menu/**", "/cart/**", "/checkout/**", "/orders/**", "/push/**")
                     .hasAnyRole("STUDENT", "FACULTY")
                 .anyRequest().authenticated())
             .formLogin(form -> form

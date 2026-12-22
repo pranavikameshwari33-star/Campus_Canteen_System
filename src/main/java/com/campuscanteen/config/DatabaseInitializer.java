@@ -34,7 +34,8 @@ public class DatabaseInitializer implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DatabaseInitializer.class);
 
     public static final List<String> COLLECTIONS = List.of(
-            "users", "canteens", "menuItems", "mealSessions", "dailyMenus", "orders", "payments", "tokenCounters");
+            "users", "canteens", "menuItems", "mealSessions", "dailyMenus", "orders", "payments", "tokenCounters",
+            "pushSubscriptions");
 
     private final MongoTemplate mongo;
     private final CanteenService canteenService;
@@ -135,5 +136,11 @@ public class DatabaseInitializer implements ApplicationRunner {
 
         mongo.indexOps("tokenCounters").createIndex(new Index()
                 .on("canteenId", Sort.Direction.ASC).on("date", Sort.Direction.ASC).unique().named("canteen_date_unique"));
+
+        // pushSubscriptions: one record per browser, found by customer when an order changes.
+        IndexOperations pushSubscriptions = mongo.indexOps("pushSubscriptions");
+        pushSubscriptions.createIndex(new Index().on("endpoint", Sort.Direction.ASC).unique().named("endpoint_unique"));
+        pushSubscriptions.createIndex(new Index()
+                .on("userId", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("user_created"));
     }
 }

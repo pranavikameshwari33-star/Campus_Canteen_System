@@ -4,7 +4,8 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container" th:with="s=${order.orderStatus.name()}">
-    <div th:attr="data-refresh=${order.orderStatus.finished} ? null : 30"></div>
+    <!-- Shown by order.js the moment the order becomes ready. -->
+    <div id="ready-banner" class="ready-banner" role="alert" hidden></div>
 
     <h1 th:text="'Order ' + ${order.orderNumber}">Order</h1>
     <div th:replace="~{fragments/layout :: messages}"></div>
@@ -14,6 +15,21 @@
         <div class="token" th:text="${order.tokenDisplay}">007</div>
     </div>
 
+    <!-- Notifications: the form is never submitted, order.js only uses its address and hidden CSRF field. -->
+    <form id="notify" class="notify" th:if="${pushPublicKey != null and !order.orderStatus.finished}"
+          th:action="@{/push/subscriptions}" method="post" hidden
+          th:attr="data-key=${pushPublicKey}, data-worker=@{/sw.js}">
+        <button type="button" class="btn btn-secondary" id="notify-on" hidden>Notify me about this order</button>
+        <button type="button" class="link-button" id="notify-off" hidden>Turn off</button>
+        <span id="notify-text" class="small" role="status"></span>
+    </form>
+
+    <!-- order.js asks the server every 15 seconds whether something changed. If so, it replaces the parts
+         marked data-live with fresh ones, without reloading the page. -->
+    <div id="order-live" data-live
+         th:attr="data-status-url=@{/orders/{id}/status(id=${order.id})}, data-status=${s},
+                  data-payment=${order.paymentStatus != null ? order.paymentStatus.name() : ''},
+                  data-ahead=${ordersAhead}, data-finished=${order.orderStatus.finished}, data-token=${order.tokenDisplay}">
     <p>Order status: <span th:class="${@fmt.statusClass(order.orderStatus)}" th:text="${order.orderStatus.label}">In queue</span></p>
     <p th:if="${order.paymentStatus != null}">Payment:
         <span th:text="${order.paymentMethod != null} ? ${order.paymentMethod.label} + ' - ' : ''">Cash at pickup - </span>
@@ -49,7 +65,8 @@
         This order was cancelled: <span th:text="${order.statusNote}">reason</span>.
         Please contact the canteen counter about a refund.
     </div>
-    <p class="small muted" th:unless="${order.orderStatus.finished}">This page refreshes automatically every 30 seconds.</p>
+    <p class="small muted" th:unless="${order.orderStatus.finished}">This page updates by itself every 15 seconds.</p>
+    </div>
 
     <h2>Items</h2>
     <div class="table-wrap">
@@ -68,6 +85,7 @@
     </div>
     <p class="muted" th:text="${order.mealSessionName} + ' - placed ' + ${@fmt.dateTime(order.createdAt)}"></p>
 
+    <div id="order-details" data-live>
     <h2>Payment</h2>
     <p th:if="${payment == null}" class="muted">No payment record.</p>
     <div th:if="${payment != null}">
@@ -90,8 +108,11 @@
         </table>
     </div>
 
+    </div>
+
     <p><a th:href="@{/orders}">Back to my orders</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/order.js}" defer></script>
 </body>
 </html>

@@ -20,8 +20,8 @@ document.addEventListener('submit', function (event) {
     }
 });
 
-// 3. Reload pages marked with data-refresh="seconds" (order status and queue pages),
-//    so customers and staff see status changes without pressing refresh.
+// 3. Reload pages marked with data-refresh="seconds" (dashboard, queue and payments),
+//    so staff see changes without pressing refresh. The customer's order page uses order.js instead.
 document.addEventListener('DOMContentLoaded', function () {
     var element = document.querySelector('[data-refresh]');
     if (element) {

@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.campuscanteen.config.PushProperties;
 import com.campuscanteen.model.DailyMenuItem;
 import com.campuscanteen.model.MenuItem;
 import com.campuscanteen.model.Order;
@@ -46,14 +48,17 @@ public class CustomerController {
     private final PaymentService paymentService;
     private final CanteenService canteenService;
     private final ViewFormat fmt;
+    private final PushProperties push;
 
     public CustomerController(CurrentMenuService currentMenuService, OrderService orderService,
-                              PaymentService paymentService, CanteenService canteenService, ViewFormat fmt) {
+                              PaymentService paymentService, CanteenService canteenService, ViewFormat fmt,
+                              PushProperties push) {
         this.currentMenuService = currentMenuService;
         this.orderService = orderService;
         this.paymentService = paymentService;
         this.canteenService = canteenService;
         this.fmt = fmt;
+        this.push = push;
     }
 
     @GetMapping("/home")
@@ -267,7 +272,23 @@ public class CustomerController {
         model.addAttribute("order", order);
         model.addAttribute("payment", paymentService.findForOrder(order.getId()).orElse(null));
         model.addAttribute("ordersAhead", orderService.countOrdersAhead(order));
+        // Null while notifications are switched off; the page then has no "Notify me" button.
+        model.addAttribute("pushPublicKey", push.isEnabled() ? push.publicKey() : null);
         return "customer/order";
+    }
+
+    /** What the open order page asks for every 15 seconds (static/js/order.js). */
+    public record LiveStatus(String status, String paymentStatus, long ordersAhead, boolean finished) {
+    }
+
+    @GetMapping("/orders/{id}/status")
+    @ResponseBody
+    public LiveStatus orderStatus(@PathVariable String id, @AuthenticationPrincipal CanteenUserDetails user) {
+        // Somebody else's order gives "404 not found", exactly like an order that does not exist.
+        Order order = orderService.getForCustomer(id, user.getId());
+        return new LiveStatus(order.getOrderStatus().name(),
+                order.getPaymentStatus() == null ? "" : order.getPaymentStatus().name(),
+                orderService.countOrdersAhead(order), order.getOrderStatus().isFinished());
     }
 
     private static void explainChange(Cart.Change change, Model model) {

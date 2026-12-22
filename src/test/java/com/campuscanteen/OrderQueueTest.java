@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
 
 import com.campuscanteen.model.DailyMenu;
 import com.campuscanteen.model.MenuItem;
@@ -37,6 +41,7 @@ import com.campuscanteen.model.PaymentStatus;
 import com.campuscanteen.model.Role;
 import com.campuscanteen.model.StatusChange;
 import com.campuscanteen.model.User;
+import com.campuscanteen.security.CanteenUserDetails;
 import com.campuscanteen.service.BusinessException;
 import com.campuscanteen.service.Cart;
 import com.campuscanteen.service.DailyMenuService.SaveAction;
@@ -53,6 +58,7 @@ import com.campuscanteen.service.TokenService;
 @EnabledIfEnvironmentVariable(named = "MONGODB_URI", matches = ".+")
 class OrderQueueTest extends IntegrationTestBase {
 
+    @Autowired MockMvc mvc;
     @Autowired PaymentService paymentService;
     @Autowired QueueService queueService;
     @Autowired TokenService tokenService;
@@ -391,6 +397,20 @@ class OrderQueueTest extends IntegrationTestBase {
 
         assertEquals(OrderStatus.CANCELLED, orderService.get(order.getId()).getOrderStatus());
         assertTrue(queueService.activeQueue(canteen.getId()).isEmpty());
+    }
+
+    /** This test class has no VAPID keys: the application starts, status changes work and there is no button. */
+    @Test
+    void everythingWorksWithNotificationsSwitchedOff() throws Exception {
+        User student = customer(Role.STUDENT, "21CS048");
+        Order order = placeOrder(student, menu, Map.of(dosa, 1));
+        queueService.updateStatus(order.getId(), OrderStatus.READY, "ADMIN1");
+        assertEquals(OrderStatus.READY, orderService.get(order.getId()).getOrderStatus());
+
+        String page = mvc.perform(get("/orders/" + order.getId()).with(user(new CanteenUserDetails(student))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("data-status=\"READY\""));
+        assertFalse(page.contains("Notify me about this order"));
     }
 
     @Test

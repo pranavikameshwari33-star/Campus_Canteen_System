@@ -50,6 +50,30 @@ Optional settings (environment variables; you do not need any of them):
 | `GOOGLE_CLIENT_ID` | (empty: Google sign-in off) | Switches on "Sign in with Google" for students and faculty |
 | `GOOGLE_CLIENT_SECRET` | (empty) | Required when `GOOGLE_CLIENT_ID` is set |
 | `ALLOWED_EMAIL_DOMAIN` | (none on purpose) | College email domain, e.g. `mycollege.edu.in`; required when `GOOGLE_CLIENT_ID` is set |
+| `VAPID_PUBLIC_KEY` | (empty: notifications off) | Switches on order notifications on the customer's phone |
+| `VAPID_PRIVATE_KEY` | (empty) | Secret half of the pair; required when `VAPID_PUBLIC_KEY` is set |
+| `VAPID_SUBJECT` | (empty) | Contact address such as `mailto:canteen@mycollege.edu.in`; required when `VAPID_PUBLIC_KEY` is set |
+
+### Order notifications (Web Push)
+
+An open order page updates by itself every 15 seconds; that needs no setup. To also reach phones while the site is
+closed, create one key pair:
+
+1. In IntelliJ open `tools/VapidKeyGenerator.java` and click the green arrow next to `main`. It prints two lines.
+2. Add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to the environment variables of your run configuration,
+   and to **Environment** on Render. Never put the private key in a file or commit it.
+3. Restart. The order page now shows **Notify me about this order**.
+
+Keep the same keys: with new ones every customer has to switch notifications on again. If only some of the three are set,
+or the keys do not belong together, the application refuses to start and says why.
+
+- **Android (Chrome):** open an order, tap **Notify me about this order**, then **Allow**.
+- **iPhone (iOS 16.4 or newer):** in Safari tap **Share > Add to Home Screen**, open the canteen from that icon, log in and
+  tap the button there. Notifications do not work in a normal Safari tab.
+- Browsers only allow this on `https://` addresses and on `localhost`, not on addresses like `http://192.168.1.5:8080`.
+- Customers are told when an order is being prepared, ready, cancelled or rejected. The message has only the token number.
+- It uses the encryption built into Java (RFC 8291 and 8292) and the browsers' own free push services: no extra library,
+  account or payment.
 
 ### Sign in with Google (college accounts only)
 
@@ -91,7 +115,8 @@ says the database cannot be reached, so nothing pretends to have worked.
 missing and never deletes data. To see them in **MongoDB Compass**: connect to `mongodb://localhost:27017`, click
 the refresh icon next to *Databases*, then open `campus_canteen` (for Atlas: **Database > Browse Collections**).
 MongoDB only creates a database when something is first written, so `campus_canteen` appears after the first start.
-You should see: `users`, `canteens`, `menuItems`, `mealSessions`, `dailyMenus`, `orders`, `payments`, `tokenCounters`.
+You should see: `users`, `canteens`, `menuItems`, `mealSessions`, `dailyMenus`, `orders`, `payments`, `tokenCounters`,
+`pushSubscriptions`.
 Open a collection and click the **Indexes** tab to see its indexes (for example `collegeId_unique` on `users`).
 
 The automated tests use a separate database called `campus_canteen_test` and never touch `campus_canteen`.
@@ -290,6 +315,11 @@ items not on the new menu are removed, the customer is told which ones and why, 
 | `service/PaymentService.java` | Record cash, verify / reject QR payments |
 | `service/TokenService.java` | Atomic daily token counter |
 | `service/QueueService.java` | FIFO queue, status changes, Order taken, cancellation |
+| `push/OrderNotifier.java` | Notifies the customer after a status change, in the background |
+| `push/HttpPushSender.java`, `push/WebPushCrypto.java` | Encrypt, sign and send a notification |
+| `push/PushSubscriptionService.java`, `web/PushController.java` | Which browsers want notifications |
+| `static/js/order.js`, `static/sw.js`, `static/manifest.webmanifest` | Live order page, showing notifications, home-screen app |
+| `tools/VapidKeyGenerator.java` | Creates the notification keys (run once, by hand) |
 | `service/ReportService.java` | Daily report |
 | `service/FileStorageService.java` | Safe image upload (type check, 5 MB limit, random names) |
 | `service/FoodPhotos.java` | Bundled food photos and which photo belongs to which food name |
@@ -325,4 +355,4 @@ that is a connection problem, not a bug in the application.
 - If you change the opening or closing time in Settings, also adjust the Breakfast start or Snacks end time.
 - Uploaded images (payment screenshots, the QR code, uploaded food photos) are stored in the local `uploads` folder;
   back it up together with the database.
-- 12 starter items (for example Veg 65, Paneer Noodles, Cut Mirchi) have no bundled photo; upload one on **Food items > Edit**.
+- 9 starter items (for example Veg 65, Ajwain Pakoda, Cut Mirchi) have no bundled photo; upload one on **Food items > Edit**.
