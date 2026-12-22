@@ -204,9 +204,11 @@ class PasswordTest extends IntegrationTestBase {
 
         logIn("21CS803", OLD, new MockHttpSession()).andExpect(unauthenticated());
         MockHttpSession session = loggedIn("21CS803", temporary);
-        for (String page : new String[] {"/", "/home", "/menu", "/cart", "/orders", "/no-such-page"}) {
+        for (String page : new String[] {"/home", "/menu", "/cart", "/orders", "/no-such-page"}) {
             mvc.perform(get(page).session(session)).andExpect(redirectedUrl("/account/password"));
         }
+        // "/" is a public page and is not checked itself; it only sends logged-in people on to /home, which is.
+        mvc.perform(get("/").session(session)).andExpect(redirectedUrl("/home"));
         mvc.perform(post("/cart/add").session(session).with(csrf()).param("menuItemId", "x"))
                 .andExpect(redirectedUrl("/account/password"));
         mvc.perform(get("/css/style.css").session(session)).andExpect(status().isOk());

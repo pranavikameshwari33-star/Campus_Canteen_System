@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Every statement here describes what the code really does. If you change what is stored, change this page too. -->
+<head th:replace="~{fragments/layout :: head('Privacy policy')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+  <article class="policy">
+    <h1>Privacy policy</h1>
+    <p class="muted">Effective from <span th:text="${@site.policyDate}">22 December 2026</span></p>
+    <p>This page explains what personal data <span th:text="${@site.name}">Campus Canteen</span> collects, why, who can
+        see it, and how to have it corrected or deleted.</p>
+
+    <h2>Who we are</h2>
+    <p><span th:text="${@site.name}">Campus Canteen</span> is a website for ordering food at the college canteen in advance
+        and collecting it with a token.
+        <th:block th:if="${@site.operator != @site.name}">It is run by <span th:text="${@site.operator}">the operator</span>.</th:block>
+        For any question about your data, <span th:replace="~{fragments/layout :: contact}">ask at the canteen counter</span>.</p>
+
+    <h2>What we collect and why</h2>
+    <ul>
+        <li><strong>Your account:</strong> name, college ID, whether you are a student or faculty member, department, and
+            year of study (students only). We use these to know who placed an order.</li>
+        <li><strong>Mobile number:</strong> optional. It is stored with your account if you enter it. You can leave it empty.</li>
+        <li><strong>Password:</strong> if you set one, we store only a one-way BCrypt hash of it, never the password itself.
+            We also store when it was last changed or reset, and which administrator reset it.</li>
+        <li><strong>Google sign-in:</strong> if you use it, your email address and Google account ID. See the next section.</li>
+        <li><strong>Orders:</strong> the items, prices, time, token number, payment method and status changes, together with
+            your name, college ID and account type. We use these to prepare your food and to keep the canteen's records.</li>
+        <li><strong>Payments:</strong> the amount, whether it was paid, and which administrator checked it. For QR payments
+            also the screenshot you upload and the transaction ID, if you enter one. We use these to check
+            that the payment arrived. A screenshot can show your name, UPI ID or bank, so please hide anything that
+            is not needed to recognise the payment.</li>
+        <li><strong>Notifications:</strong> only if you switch them on. For each browser we store the address
+            and two keys that your browser creates for receiving messages.</li>
+    </ul>
+    <p>Canteen administrators have accounts too. For them we store a name, an administrator ID and a password hash, and we
+        record which administrator changed an order, checked a payment, created an invitation or deactivated an account.</p>
+
+    <h2 id="google">How we use Google user data</h2>
+    <p>"Sign in with Google" is for students and faculty with a college Google account. We ask Google only for
+        the basic sign-in information.</p>
+    <ul>
+        <li><strong>What we store:</strong> your email address, your Google account ID (a number that identifies your account)
+            and, if you create your canteen account with Google, your name.</li>
+        <li><strong>What we only check:</strong> whether Google has verified your email address and whether the account
+            belongs to the college. This keeps other people out.</li>
+        <li><strong>What we use it for:</strong> signing you in, recognising your account, and showing your name on your orders.</li>
+        <li><strong>What we do not have:</strong> your Google password, or any access to your Gmail, Drive, contacts,
+            calendar or other Google data.</li>
+    </ul>
+    <p>Google's sign-in reply can also contain other basic profile details, such as a link to your profile picture. We do not
+        use them or save them in our database. The reply is kept only in the server's temporary memory for your login session.</p>
+    <p>We never sell Google user data, never use it for advertising, and never use it to train
+        artificial intelligence or anything else. We do not share it with anyone, except that it is stored with the hosting
+        companies named below, which run our server and database.
+        Our use of this data follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google
+        API Services User Data Policy</a>.</p>
+    <p>You can remove this website's access at any time in your
+        <a href="https://myaccount.google.com/connections">Google account settings</a>. That does not delete your canteen
+        account; to have it deleted, see "Correcting or deleting your data" below.</p>
+
+    <h2>Who can see your data</h2>
+    <ul>
+        <li><strong>You</strong> can see your own orders and the screenshots you uploaded. Other customers cannot.</li>
+        <li><strong>Canteen administrators</strong> can see your name, college ID, account type, department, registration date,
+            orders, payments and screenshots. They need these to run the canteen. Your email address and mobile number
+            are not shown on their pages.</li>
+        <li><strong>The people who maintain the website</strong> can reach the stored data when they need to repair something or
+            answer a request about your data.</li>
+    </ul>
+    <p>We do not sell personal data, and there are no advertisements on this website.</p>
+
+    <h2>Where your data is stored</h2>
+    <ul>
+        <li><strong>MongoDB Atlas</strong> holds the database: accounts, orders, payment records and notification addresses.</li>
+        <li><strong>Render</strong> runs the website. Uploaded payment screenshots are saved as files on that server.</li>
+    </ul>
+    <p>Some other companies are contacted while you use the website:</p>
+    <ul>
+        <li><strong>Google Fonts:</strong> your browser loads the website's fonts from Google, so Google receives your IP address,
+            as with any website you visit.</li>
+        <li><strong>Notification services:</strong> if you switch notifications on, messages travel through the service of your
+            browser's maker (Google, Mozilla, Apple or Microsoft). They are encrypted, and contain only your token number,
+            the order's status and a link to the order. They never contain your name, the food or the price.</li>
+    </ul>
+
+    <h2>How we protect it</h2>
+    <ul>
+        <li>Pages with personal data open only after logging in, and administrator pages only for administrators.</li>
+        <li>Payment screenshots can be opened only by the customer who placed the order and by administrators.</li>
+        <li>Disabled accounts, and other logins after a password change, are logged out at their next request.</li>
+    </ul>
+    <p>No website can promise perfect security. If you think someone else has used your account, change your password and
+        tell us.</p>
+
+    <h2>How long we keep it</h2>
+    <ul>
+        <li><strong>Accounts, orders and payment records</strong> are not deleted automatically. We keep them until
+            you ask for deletion or the canteen no longer needs them.</li>
+        <li><strong>Payment screenshots</strong> are kept with the order. Uploading a new one deletes the one before.
+            They can also be lost earlier, when the server is updated or replaced.</li>
+        <li><strong>Notification addresses</strong> are deleted when you switch notifications off on the order page, or when your
+            browser's service tells us that the address no longer works.</li>
+        <li><strong>Login sessions</strong> end when you log out or after 60 minutes without activity.</li>
+    </ul>
+
+    <h2>Correcting or deleting your data</h2>
+    <p>To see, correct or delete your data, <span th:replace="~{fragments/layout :: contact}">ask at the canteen counter</span>.
+        There is no delete button on the website, so a person handles each request. We first check that the account is really
+        yours, for example with your college ID card. If we have to keep an order or payment record, such as one that is still
+        being checked, we will tell you which one and why.</p>
+
+    <h2>Cookies</h2>
+    <p>We use one cookie. It holds a random session number that keeps you logged in and remembers your cart. We use no
+        advertising or tracking cookies. Google uses its own cookies on its sign-in page.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>If we change what we collect or how we use it, we will update this page and the date at the top.</p>
+
+    <p>See also the <a th:href="@{/terms}">terms of use</a>.</p>
+  </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

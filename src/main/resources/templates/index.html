@@ -33,6 +33,17 @@
         </aside>
     </section>
 
+    <section class="policy">
+        <h2 th:text="'What is ' + ${@site.name} + '?'">What is Campus Canteen?</h2>
+        <p><strong th:text="${@site.name}">Campus Canteen</strong> is a website for ordering food at the college canteen in
+            advance and collecting it with a token. Students and faculty sign in with their college Google account, or with
+            their college ID and a password. Canteen staff have their own login, where they manage the menu, orders and
+            payments.</p>
+        <p>If you sign in with Google, we use your name, email address and Google account ID only to sign you in and
+            recognise your account. Read our <a th:href="@{/privacy}">Privacy policy</a> and
+            <a th:href="@{/terms}">Terms of use</a>.</p>
+    </section>
+
     <ul class="photo-strip">
         <li><figure><img th:src="@{/images/food/masala-dosa.jpg}" alt="Masala dosa" loading="lazy"><figcaption>Masala Dosa</figcaption></figure></li>
         <li><figure><img th:src="@{/images/food/meals.jpg}" alt="Meals" loading="lazy"><figcaption>Meals</figcaption></figure></li>
@@ -42,7 +53,7 @@
 
     <h2>How it works</h2>
     <ol class="steps">
-        <li>Register with your college roll number or faculty ID, then log in.</li>
+        <li>Sign in with your college Google account, or register with your roll number or faculty ID and log in.</li>
         <li>Choose items from the menu of the current meal session and add them to your cart.</li>
         <li>At checkout, choose <strong>Cash</strong> (pay at the counter) or <strong>QR Code</strong> (pay by UPI and send a screenshot).</li>
         <li>As soon as you choose, your order joins the queue and you receive a pickup token.</li>

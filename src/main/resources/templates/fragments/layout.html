@@ -5,7 +5,7 @@
 <head th:fragment="head(title)">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' - Campus Canteen'">Campus Canteen</title>
+    <title th:text="${title} + ' - ' + ${@site.name}">Campus Canteen</title>
     <!-- Lets phones add the site to the home screen (on iPhone that is required for notifications). -->
     <link rel="manifest" th:href="@{/manifest.webmanifest}">
     <link rel="apple-touch-icon" th:href="@{/images/icons/icon-180.png}">
@@ -23,7 +23,7 @@
 <header th:fragment="header" class="site">
     <div class="container topbar"
          th:with="path=${currentPath != null ? currentPath : ''}, admin=${currentUser != null and currentUser.admin}">
-        <a class="brand" th:href="@{/}">Campus Canteen</a>
+        <a class="brand" th:href="@{/}" th:text="${@site.name}">Campus Canteen</a>
 
         <nav class="main" th:if="${currentUser != null and !admin}" aria-label="Main">
             <a th:href="@{/home}" th:classappend="${path == '/home'} ? 'active'">Home</a>
@@ -66,8 +66,19 @@
     <div class="alert alert-info" role="status" th:if="${notice}" th:text="${notice}">Notice</div>
 </div>
 
+<!-- Finishes a sentence such as "For any question, ...". The email appears only if APP_CONTACT_EMAIL is set. -->
+<span th:fragment="contact" th:with="contactEmail=${@site.contactEmail}"><th:block th:if="${!contactEmail.isEmpty()}">write to
+    <a th:href="'mailto:' + ${contactEmail}" th:text="${contactEmail}">email</a> or </th:block>ask at the canteen counter</span>
+
 <footer th:fragment="footer" class="site">
-    <div class="container footer-row"><span>Campus Canteen pre-ordering and token system</span> <a th:href="@{/images/food/credits.html}">Food photo credits</a></div>
+    <div class="container footer-row">
+        <span th:text="${@site.name} + ' pre-ordering and token system'">Campus Canteen pre-ordering and token system</span>
+        <nav class="footer-links" aria-label="About this website">
+            <a th:href="@{/privacy}">Privacy policy</a>
+            <a th:href="@{/terms}">Terms of use</a>
+            <a th:href="@{/images/food/credits.html}">Food photo credits</a>
+        </nav>
+    </div>
 </footer>
 
 </body>

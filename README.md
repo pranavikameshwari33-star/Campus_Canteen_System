@@ -53,6 +53,16 @@ Optional settings (environment variables; you do not need any of them):
 | `VAPID_PUBLIC_KEY` | (empty: notifications off) | Switches on order notifications on the customer's phone |
 | `VAPID_PRIVATE_KEY` | (empty) | Secret half of the pair; required when `VAPID_PUBLIC_KEY` is set |
 | `VAPID_SUBJECT` | (empty) | Contact address such as `mailto:canteen@mycollege.edu.in`; required when `VAPID_PUBLIC_KEY` is set |
+| `APP_NAME` | `Campus Canteen` | Name in the header, page titles, home page, privacy policy and terms |
+| `APP_OPERATOR` | `Campus Canteen` | Who runs the website, named in the privacy policy and terms |
+| `APP_CONTACT_EMAIL` | (empty: "ask at the canteen counter") | Contact address in the privacy policy and terms; everyone can see it |
+| `APP_POLICY_DATE` | the date of the current text | "Effective from" date on both pages, written like `2026-12-22` |
+
+### Public pages (home, privacy policy, terms)
+
+`/`, `/privacy` and `/terms` open without logging in, because Google checks them before it verifies "Sign in with Google".
+The footer of every page links to them. The privacy policy describes what the code really stores: if you change that,
+update `templates/privacy.html` and the date. `APP_NAME` must be the same as the app name on Google's Branding page.
 
 ### Order notifications (Web Push)
 
@@ -303,6 +313,7 @@ items not on the new menu are removed, the customer is told which ones and why, 
 | `config/SecurityConfig.java` | Login, logout, role rules, BCrypt, CSRF |
 | `service/PasswordService.java`, `web/PasswordController.java` | Change password, reset by an administrator, "Forgot password?" page |
 | `web/PasswordCheckInterceptor.java`, `config/WebConfig.java` | Logs out disabled or deactivated accounts and sessions older than a password change; after a reset, only the change-password page opens |
+| `config/SiteInfo.java`, `templates/privacy.html`, `templates/terms.html` | Name, operator, contact and date for the public pages; privacy policy and terms |
 | `config/AdminAccountSetup.java` | Creates the first administrator from environment variables |
 | `service/AdminRegistrationService.java` | `/admin/register`: first-administrator setup and invitation codes |
 | `web/AdminRegistrationController.java` | Administrator registration page and invitation button |

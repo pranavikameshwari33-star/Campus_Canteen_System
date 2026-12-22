@@ -19,7 +19,7 @@ import com.campuscanteen.web.form.RegistrationForm;
 
 import jakarta.validation.Valid;
 
-/** Public pages: welcome page, login pages and registration. */
+/** Public pages: welcome page, privacy policy, terms, login pages and registration. */
 @Controller
 public class HomeController {
 
@@ -40,6 +40,17 @@ public class HomeController {
         }
         model.addAttribute("current", currentMenuService.current());
         return "index";
+    }
+
+    /** /privacy and /terms do not use the database, so they open even when it cannot be reached. */
+    @GetMapping("/privacy")
+    public String privacy() {
+        return "privacy";
+    }
+
+    @GetMapping("/terms")
+    public String terms() {
+        return "terms";
     }
 
     @GetMapping("/login")

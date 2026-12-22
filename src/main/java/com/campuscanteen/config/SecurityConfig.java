@@ -52,7 +52,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/login", "/admin/login", "/admin/register", "/register",
                         "/forgot-password", "/css/**", "/js/**", "/images/**", "/error",
-                        "/sw.js", "/manifest.webmanifest").permitAll()
+                        "/sw.js", "/manifest.webmanifest", "/privacy", "/terms").permitAll()
                 // Google sign-in: start (/oauth2/authorization/google), Google's answer (/login/oauth2/code/google)
                 // and the last registration step. /register/complete itself requires a pending Google sign-in.
                 .requestMatchers("/oauth2/**", "/login/oauth2/**", "/register/complete").permitAll()

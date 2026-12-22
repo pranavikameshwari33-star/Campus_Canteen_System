@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Terms of use')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+  <article class="policy">
+    <h1>Terms of use</h1>
+    <p class="muted">Effective from <span th:text="${@site.policyDate}">22 December 2026</span></p>
+    <p>These terms apply when you use <span th:text="${@site.name}">Campus Canteen</span> to order food from the college
+        canteen<th:block th:if="${@site.operator != @site.name}">. The website is run by <span th:text="${@site.operator}">the operator</span></th:block>.
+        By using it, you agree to them.</p>
+
+    <h2>Who may use it</h2>
+    <p>The website is for students and faculty of the college. Canteen staff use separate administrator accounts.
+        Register with your own college ID and correct details.</p>
+
+    <h2>Your account</h2>
+    <ul>
+        <li>Keep your password to yourself and log out on shared computers.</li>
+        <li>You are responsible for orders placed with your account. If someone else has used it, change your password and tell
+            the canteen.</li>
+        <li>The canteen may disable an account that is misused, for example for fake orders, false payment screenshots or
+            using another person's college ID.</li>
+    </ul>
+
+    <h2>Orders, tokens and collection</h2>
+    <ul>
+        <li>You can order only during the ordering hours, from the menu shown at that time.</li>
+        <li>Your order joins the queue as soon as you choose how to pay, and you receive a token number. Orders are served in
+            the order in which they were placed.</li>
+        <li>You cannot cancel an order on the website. If you made a mistake, tell the canteen counter as soon as you can.</li>
+        <li>You can have at most 3 unpaid orders in the queue at the same time.</li>
+        <li>Collect your food at the counter by showing your token when the order is ready. The canteen may cancel orders
+            that are not collected.</li>
+    </ul>
+
+    <h2>Payments</h2>
+    <ul>
+        <li><strong>Cash:</strong> pay at the counter when you collect your order.</li>
+        <li><strong>QR code:</strong> pay the exact amount by UPI and upload a screenshot. The screenshot alone does not prove
+            payment: the canteen checks that the money has arrived before handing over the food.</li>
+        <li><strong>Rejected payments:</strong> if the canteen cannot confirm a QR payment, it can reject it. The order then leaves the
+            queue and will not be prepared further, and you see the reason on the order page. If you did pay, bring your payment
+            details to the counter.</li>
+    </ul>
+
+    <h2>Cancellations by the canteen</h2>
+    <p>The canteen may cancel an order, for example because an item has run out. You see the reason on the order page.
+        If you had already paid, ask about your refund at the counter. The website does not send refunds itself.</p>
+
+    <h2>Menu, prices and availability</h2>
+    <p>Menus, prices and ordering hours can change. An order keeps the prices it was placed with. Food photos are examples, and
+        the food you receive may look different. The website may sometimes be slow or unavailable; you can
+        then order at the counter.</p>
+
+    <h2>Your data</h2>
+    <p>The <a th:href="@{/privacy}">privacy policy</a> explains what we store about you and why.</p>
+
+    <h2>Changes and contact</h2>
+    <p>If these terms change, we will update this page and the date at the top.
+        For questions, <span th:replace="~{fragments/layout :: contact}">ask at the canteen counter</span>.</p>
+  </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

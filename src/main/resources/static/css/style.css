@@ -93,6 +93,7 @@ header.site :focus-visible { outline-color: #fff; }
 footer.site { border-top: 1px solid var(--border); padding: var(--s4) 0; color: var(--muted); font-size: 13px; }
 .footer-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); }
 footer.site a { color: var(--muted); }
+.footer-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
 
 /* ---------- Text ---------- */
 h1, h2, h3 { font-family: var(--serif); color: var(--text); }
@@ -105,6 +106,9 @@ a:hover { color: var(--green-dark); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .lead { font-size: 17px; max-width: 60ch; }
+/* Long text to read: /privacy, /terms and the description on the home page */
+.policy { max-width: 70ch; }
+.policy li { margin-bottom: var(--s2); }
 .problem { color: var(--red-text); font-weight: 600; }
 
 /* Spacing helpers (instead of inline styles), all on the spacing scale */
